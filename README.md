@@ -58,6 +58,8 @@ v0.1 的地址范围合同要求从张量首地址起的最大元素偏移不超
 
 `examples/mean_square.json` 展示如何把平方表达式接到行均值归约。它复用同一个代码生成路径。编译期表达式目前支持 `x`、`y`、数值常量、`add`、`mul`、`square` 和 `silu`。输入转换为 FP32 计算，最后转换为声明的输出类型。
 
+输入字段、默认值和适用算子见 [输入规范](docs/SPECIFICATION.md)，编辑器可使用 [JSON Schema](schema/operator.schema.json)。结构校验后仍需通过 MoonBit 的实际语义与资源检查。
+
 ```json
 {
   "schema_version": 1,

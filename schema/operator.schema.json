@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/bzf0654-coder/moonmetax/main/schema/operator.schema.json",
+  "title": "MoonMetaX v1 operator authoring contract",
+  "$comment": "Structural editor assistance. MoonBit planning and runtime checks remain authoritative for resources, indexing, depth, strides, aliases and device capabilities.",
+  "type": "object",
+  "required": ["kind"],
+  "properties": {
+    "schema_version": {"const": 1, "default": 1},
+    "name": {"type": "string", "default": "operator"},
+    "kind": {"enum": ["map", "transpose", "row_sum", "row_reduce", "rmsnorm", "matmul", "grouped_matmul", "grouped_swiglu"]},
+    "dtype": {"enum": ["f32", "f16", "bf16"], "default": "bf16"},
+    "m": {"$ref": "#/$defs/extent", "default": 1},
+    "n": {"$ref": "#/$defs/positiveExtent", "default": 1},
+    "k": {"$ref": "#/$defs/positiveExtent", "default": 1},
+    "groups": {"$ref": "#/$defs/positiveExtent", "default": 1},
+    "scheduling": {"enum": ["static", "persistent"], "default": "static"},
+    "expression": {"$ref": "#/$defs/expression"},
+    "reduction": {"enum": ["sum", "mean"], "default": "sum"},
+    "eps": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.000001},
+    "block_m": {"$ref": "#/$defs/extent", "default": 0},
+    "block_n": {"$ref": "#/$defs/extent", "default": 0},
+    "block_k": {"$ref": "#/$defs/extent", "default": 0},
+    "num_warps": {"enum": [0, 4, 8], "default": 0},
+    "num_stages": {"type": "integer", "minimum": 0, "maximum": 4, "default": 0},
+    "device": {"$ref": "#/$defs/device"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "map"}}},
+      "then": {"required": ["expression"], "properties": {"block_m": {"const": 0}, "block_k": {"const": 0}, "block_n": {"enum": [0, 128, 256, 512, 1024, 2048, 4096, 8192]}}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "transpose"}}},
+      "then": {"properties": {"block_m": {"$ref": "#/$defs/matrixBlock"}, "block_n": {"$ref": "#/$defs/matrixBlock"}, "block_k": {"const": 0}}}
+    },
+    {
+      "if": {"properties": {"kind": {"enum": ["row_sum", "row_reduce", "rmsnorm"]}}},
+      "then": {"properties": {"n": {"maximum": 32768}, "block_m": {"enum": [0, 1, 2, 4, 8]}, "block_n": {"const": 0}, "block_k": {"const": 0}}}
+    },
+    {
+      "if": {"properties": {"kind": {"enum": ["matmul", "grouped_matmul", "grouped_swiglu"]}}},
+      "then": {"properties": {"dtype": {"enum": ["f16", "bf16"]}, "block_m": {"$ref": "#/$defs/matrixBlock"}, "block_n": {"$ref": "#/$defs/matrixBlock"}, "block_k": {"$ref": "#/$defs/matrixBlock"}}},
+      "else": {"properties": {"num_warps": {"const": 0}, "num_stages": {"const": 0}}}
+    },
+    {
+      "if": {"required": ["scheduling"], "properties": {"scheduling": {"const": "persistent"}}},
+      "then": {"properties": {"kind": {"enum": ["grouped_matmul", "grouped_swiglu"]}}}
+    }
+  ],
+  "$defs": {
+    "extent": {"type": "integer", "minimum": 0, "maximum": 16777216},
+    "positiveExtent": {"type": "integer", "minimum": 1, "maximum": 16777216},
+    "matrixBlock": {"enum": [0, 16, 32, 64, 128, 256]},
+    "device": {
+      "type": "object",
+      "properties": {
+        "name": {"const": "metax-c550"},
+        "warp_size": {"const": 64},
+        "compute_units": {"$ref": "#/$defs/positiveExtent"},
+        "shared_bytes": {"$ref": "#/$defs/extent", "minimum": 1024},
+        "max_block_elements": {"$ref": "#/$defs/extent", "minimum": 128},
+        "matrix_fp16": {"type": "boolean"},
+        "matrix_bf16": {"type": "boolean"}
+      }
+    },
+    "expression": {
+      "type": "object",
+      "required": ["op"],
+      "oneOf": [
+        {"properties": {"op": {"enum": ["x", "y"]}}},
+        {"properties": {"op": {"const": "constant"}, "value": {"type": "number", "default": 0}}},
+        {"required": ["arg"], "properties": {"op": {"enum": ["square", "silu"]}, "arg": {"$ref": "#/$defs/expression"}}},
+        {"required": ["lhs", "rhs"], "properties": {"op": {"enum": ["add", "mul"]}, "lhs": {"$ref": "#/$defs/expression"}, "rhs": {"$ref": "#/$defs/expression"}}}
+      ]
+    }
+  }
+}
