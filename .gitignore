@@ -17,3 +17,6 @@ tmp/
 *.pem
 *.key
 .moonmetax-device.lock
+*.egg-info/
+runtime/build/
+runtime/dist/

@@ -35,6 +35,8 @@ manifest 同时给出矩阵运算量、逻辑读写字节范围和输出大小�
 
 本轮已验证环境为 C550 25% 分片、可用显存 15,584 MiB、MACA 3.10.2.6、PyTorch `2.10.0+metax3.10.2.6`、Triton 3.6。执行器使用环境中已经安装的 MACA PyTorch 和 Triton。将本地生成目录、`runtime/` 和 `tools/` 一起复制到设备目录。
 
+也可用 `python -m pip install --no-deps ./runtime` 安装 Python 接口；该包不会拉取通用 GPU 依赖或替换厂商版本，详见 [runtime 安装说明](runtime/README.md)。
+
 ```python
 import sys
 sys.path.insert(0, "runtime")
