@@ -16,4 +16,6 @@
 
 本地环境：Windows / MoonBit 0.1.20261104、moonc v0.10.20+65efd5b93、Node.js 24.15.0、Python 3.12.13。CPU 检查不导入 GPU 包、不访问设备；本次未重跑 GPU。先前 C550 精度、性能和失败记录的适用边界见 [EVIDENCE](EVIDENCE.md)。
 
-首次推送后的干净克隆检查、远端 Actions 链接与状态将按实际结果追加；当前本地通过不能代替尚未取得的远端 CI 或报名回执。
+首次推送后从公开 GitHub 重新克隆 `42a88bd9a53994a652f0344e3a4998ed780d9ff5`，在不含本地 `_build`、产物和凭据的副本中运行同一检查，全部通过，工作树保持干净。该提交的 [远端 Ubuntu Actions](https://github.com/bzf0654-coder/moonmetax/actions/runs/48588579168) 也已成功，包括官方 MoonBit 工具链安装、全部 CPU 检查与日志上传。
+
+本次按用户确认仅准备仓库与材料，不提交报名表；CI 成功不代表赛事初审通过。

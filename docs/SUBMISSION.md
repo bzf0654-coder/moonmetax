@@ -28,13 +28,13 @@
 | README、项目说明、架构与可复现演示 | 已提供 |
 | MoonBit 核心、13 示例、必要测试 | 已提供；当前复核结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
 | Apache-2.0、参考和依赖来源 | 已提供 |
-| CI 配置 | 已提供；远端 Actions 未运行前不宣称通过 |
+| CI 配置 | 首次公开提交的远端 CPU CI 已通过，见 [运行记录](https://github.com/bzf0654-coder/moonmetax/actions/runs/48588579168)；后续版本分别核验 |
 | 额外一页 PDF | [项目摘要](../output/pdf/moonmetax-application.pdf)，属于补充材料，不是已核实的十二月硬性要求 |
 | 公开 GitHub 仓库与推送 | 已创建公开仓库，首次推送与干净克隆检查结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
-| 队伍人数 / 队员 GitHub ID | 待本人确认；最多 3 人 |
+| 队伍人数 / 队员 GitHub ID | 已确认单人参赛：`bzf0654-coder` |
 | 报名表要求的联系人资料 | 待实际表单核对和本人填写，不从 Git 配置猜测 |
 | 加赛事群 / 昵称改为 GitHub ID | 待本人完成或确认 |
-| 正式报名回执 | 未取得 |
+| 正式报名回执 | 本人指定本次只完成仓库和申报材料，因此未提交报名表 |
 | 初审结论 | 主办方审核，尚无通过记录 |
 
 ## 官方入口

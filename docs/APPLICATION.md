@@ -1,6 +1,6 @@
 # MoonMetaX 项目申报说明
 
-项目名称：**MoonMetaX：用 MoonBit 实现的沐曦 GPU 算子编译器**。方向：开发者工具 / 编译器与基础软件。拟使用 GitHub 账号：`bzf0654-coder`。参赛队伍人数、联系人及正式报名状态以本人填写及赛事回执为准。
+项目名称：**MoonMetaX：用 MoonBit 实现的沐曦 GPU 算子编译器**。方向：开发者工具 / 编译器与基础软件。单人参赛，GitHub：`bzf0654-coder`。[公开仓库](https://github.com/bzf0654-coder/moonmetax)。本次仅完成仓库与申报材料，不提交报名表；联系人资料留待本人正式申报时填写。
 
 ## 解决的问题与交付边界
 
