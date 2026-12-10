@@ -2,7 +2,7 @@
 
 ## 无 GPU 检查
 
-准备 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)、Node.js 24 和 Python 3.10+。本地验证版本为 MoonBit `0.1.20261104` / moonc `v0.10.20+65efd5b93`、Node.js 24、Python 3.12。Linux CI 安装官方当前工具链；不同版本的 CI 状态以实际日志为准。
+准备 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)、Node.js 24 和 Python 3.10+。本地验证版本为 MoonBit `0.1.20261104` / moonc `v0.10.20+65efd5b93`、Node.js 24、Python 3.12。CI 在 Ubuntu 和 Windows 安装官方当前工具链，运行同一检查并单独保留日志；还检查 schema 与运行器安装包。不同版本的实际支持以成功运行的日志为准。
 
 在仓库根目录执行：
 
