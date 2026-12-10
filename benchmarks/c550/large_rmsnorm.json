@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"large_rmsnorm","kind":"rmsnorm","dtype":"bf16","m":4096,"n":2048,"eps":1e-6}

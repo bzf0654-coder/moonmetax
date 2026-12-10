@@ -1,0 +1,1749 @@
+{
+  "formal_timed_invocations": 2400,
+  "achievable_copy_Bps": 1488694608593.81,
+  "inferred_theoretical_HBM_Bps": 1843200000000,
+  "sustained_compute_references": {
+    "f32": 36270649711344.74,
+    "f16": 258117995384424.25,
+    "bf16": 256273569484964.53
+  },
+  "theoretical_compute_peak": null,
+  "warning": "Streaming references use empirically sustained BLAS and copy rates, are not rigorous hardware lower bounds; cache, SFU, reductions and frequency/power limits need separate interpretation",
+  "floor_e2e_median_us": {
+    "empty_triton": 74.57,
+    "one_element_copy": 78.4585
+  },
+  "hardware_monitor": {
+    "xcore_MHz": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      1371,
+      1371,
+      1371,
+      1371,
+      1371,
+      1371,
+      1371,
+      1371,
+      1285,
+      1285,
+      1285,
+      1371,
+      1066,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "board_power_W": [
+      96.306,
+      96.416,
+      96.44,
+      96.592,
+      96.638,
+      96.776,
+      96.78,
+      96.874,
+      97.336,
+      97.508,
+      97.498,
+      97.43,
+      97.468,
+      97.322,
+      100.154,
+      102.462,
+      104.868,
+      106.614,
+      110.618,
+      125.007,
+      138.198,
+      156.382,
+      185.15,
+      222.32,
+      228.565,
+      227.139,
+      225.248,
+      223.334,
+      221.489,
+      211.598,
+      195.4,
+      180.932,
+      144.098,
+      107.093,
+      99.002,
+      98.21,
+      97.718,
+      97.424,
+      97.352,
+      97.408,
+      97.432,
+      97.252,
+      97.21,
+      97.174,
+      97.238,
+      97.506,
+      97.594,
+      97.472
+    ],
+    "over_power_active_count": 3,
+    "note": "sparse 0.5s sampling plus command duration; no claim about unsampled instants"
+  },
+  "workloads": [
+    {
+      "name": "add",
+      "kind": "map",
+      "dtype": "f32",
+      "shape": {
+        "m": 1,
+        "n": 1048576,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "90e6536eaaa2d371b4b780fa45aef5bbea31851a5e1ee8d05a3ac42a94815520",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 1048576,
+      "sfu_ops": 0,
+      "effective_flops": 1048576,
+      "min_bytes": 12582912,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 2048,
+      "AI_FLOPs_per_byte": 0.08333333333333333,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 6.826666666666667,
+      "T_mem_streaming_us": 8.452312467152383,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.028909766115163528,
+      "T_streaming_reference_us": 8.452312467152383,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 24.36406332229902,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "constant_reduce",
+      "kind": "row_reduce",
+      "dtype": "f32",
+      "shape": {
+        "m": 73,
+        "n": 65,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "a42eb2b3897eb81292c21364f49059a45e31455fe518507be88bf845bb8f654e",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 9417,
+      "sfu_ops": 0,
+      "effective_flops": 9417,
+      "min_bytes": 19272,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 73,
+      "AI_FLOPs_per_byte": 0.48863636363636365,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.010455729166666667,
+      "T_mem_streaming_us": 0.012945569822546701,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.0002596314120354604,
+      "T_streaming_reference_us": 0.012945569822546701,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 24.36406332229902,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "empty_grouped",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "shape": {
+        "m": 0,
+        "n": 17,
+        "k": 16,
+        "groups": 4
+      },
+      "source_sha256": "2ae34dc7bbe8ffd56065a3a911ea41c5ab4752178ca3611b08944f8c01e66de0",
+      "group_lengths": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "active_groups": 0,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 0,
+      "min_bytes": 0,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": 0,
+      "launched_blocks": 0,
+      "AI_FLOPs_per_byte": null,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0,
+      "T_mem_streaming_us": 0,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0,
+      "T_streaming_reference_us": 0,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "NoWork",
+      "classification": "NoWork"
+    },
+    {
+      "name": "fp16_matmul",
+      "kind": "matmul",
+      "dtype": "f16",
+      "shape": {
+        "m": 31,
+        "n": 65,
+        "k": 33,
+        "groups": 1
+      },
+      "source_sha256": "47a1bc38a42390b5d99f8e8eb5e6c0982db1ac79ca98937c50b81fa2f272d88c",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 132990,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 132990,
+      "min_bytes": 10366,
+      "padded_matrix_flops": 524288,
+      "matrix_padding_extra_ratio": 2.9423114519888713,
+      "active_matrix_tiles": 2,
+      "launched_blocks": 2,
+      "AI_FLOPs_per_byte": 12.82944240787189,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.005623914930555555,
+      "T_mem_streaming_us": 0.006963147404551635,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.0005152294779057667,
+      "T_streaming_reference_us": 0.006963147404551635,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 173.38545722835468,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "grouped",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "shape": {
+        "m": 137,
+        "n": 73,
+        "k": 47,
+        "groups": 4
+      },
+      "source_sha256": "2ae34dc7bbe8ffd56065a3a911ea41c5ab4752178ca3611b08944f8c01e66de0",
+      "group_lengths": [
+        0,
+        46,
+        46,
+        45
+      ],
+      "active_groups": 3,
+      "matrix_flops": 940094,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 940094,
+      "min_bytes": 53506,
+      "padded_matrix_flops": 3145728,
+      "matrix_padding_extra_ratio": 2.346184530483122,
+      "active_matrix_tiles": 12,
+      "launched_blocks": 18,
+      "AI_FLOPs_per_byte": 17.569880013456434,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.029028862847222222,
+      "T_mem_streaming_us": 0.035941555568969684,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.003668322105511372,
+      "T_streaming_reference_us": 0.035941555568969684,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "grouped_persistent",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "shape": {
+        "m": 137,
+        "n": 73,
+        "k": 47,
+        "groups": 4
+      },
+      "source_sha256": "137c7237f263350f96d071756bf94cc6b458109470795f7b20767b556a936b93",
+      "group_lengths": [
+        0,
+        46,
+        46,
+        45
+      ],
+      "active_groups": 3,
+      "matrix_flops": 940094,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 940094,
+      "min_bytes": 53506,
+      "padded_matrix_flops": 3145728,
+      "matrix_padding_extra_ratio": 2.346184530483122,
+      "active_matrix_tiles": 12,
+      "launched_blocks": 18,
+      "AI_FLOPs_per_byte": 17.569880013456434,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.029028862847222222,
+      "T_mem_streaming_us": 0.035941555568969684,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.003668322105511372,
+      "T_streaming_reference_us": 0.035941555568969684,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "grouped_swiglu",
+      "kind": "grouped_swiglu",
+      "dtype": "bf16",
+      "shape": {
+        "m": 137,
+        "n": 73,
+        "k": 47,
+        "groups": 4
+      },
+      "source_sha256": "d89955bcd7e817f5ae005826a7c6cae6b425a81b3e6b6614a30241f4bbab01c3",
+      "group_lengths": [
+        0,
+        46,
+        46,
+        45
+      ],
+      "active_groups": 3,
+      "matrix_flops": 1880188,
+      "fp32_aux_ops": 50005,
+      "sfu_ops": 10001,
+      "effective_flops": 1930193,
+      "min_bytes": 74092,
+      "padded_matrix_flops": 6291456,
+      "matrix_padding_extra_ratio": 2.346184530483122,
+      "active_matrix_tiles": 12,
+      "launched_blocks": 18,
+      "AI_FLOPs_per_byte": 26.051301085137396,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.040197482638888886,
+      "T_mem_streaming_us": 0.0497697778794173,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.007336644211022744,
+      "T_streaming_reference_us": 0.0497697778794173,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "matmul",
+      "kind": "matmul",
+      "dtype": "bf16",
+      "shape": {
+        "m": 129,
+        "n": 73,
+        "k": 47,
+        "groups": 1
+      },
+      "source_sha256": "47a1bc38a42390b5d99f8e8eb5e6c0982db1ac79ca98937c50b81fa2f272d88c",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 885198,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 885198,
+      "min_bytes": 37822,
+      "padded_matrix_flops": 2621440,
+      "matrix_padding_extra_ratio": 1.9614165418358378,
+      "active_matrix_tiles": 10,
+      "launched_blocks": 10,
+      "AI_FLOPs_per_byte": 23.404314948971496,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.02051974826388889,
+      "T_mem_streaming_us": 0.025406150987357892,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.0034541135154085184,
+      "T_streaming_reference_us": 0.025406150987357892,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "mean_square",
+      "kind": "row_reduce",
+      "dtype": "f32",
+      "shape": {
+        "m": 259,
+        "n": 73,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "0932e7c34a9648d8fc307bd169bfd77d892e678642145cf298dd5d952f526d8b",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 37814,
+      "sfu_ops": 0,
+      "effective_flops": 37814,
+      "min_bytes": 76664,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 65,
+      "AI_FLOPs_per_byte": 0.49324324324324326,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.041592881944444444,
+      "T_mem_streaming_us": 0.05149746600641969,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.0010425509413516938,
+      "T_streaming_reference_us": 0.05149746600641969,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 24.36406332229902,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "persistent_multiwave",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "shape": {
+        "m": 4097,
+        "n": 73,
+        "k": 47,
+        "groups": 4
+      },
+      "source_sha256": "137c7237f263350f96d071756bf94cc6b458109470795f7b20767b556a936b93",
+      "group_lengths": [
+        0,
+        1366,
+        1366,
+        1365
+      ],
+      "active_groups": 3,
+      "matrix_flops": 28113614,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 28113614,
+      "min_bytes": 1003906,
+      "padded_matrix_flops": 67633152,
+      "matrix_padding_extra_ratio": 1.4057082095528521,
+      "active_matrix_tiles": 258,
+      "launched_blocks": 104,
+      "AI_FLOPs_per_byte": 28.004229479652476,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.5446538628472223,
+      "T_mem_streaming_us": 0.6743532180507248,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.10970157420642403,
+      "T_streaming_reference_us": 0.6743532180507248,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "rmsnorm",
+      "kind": "rmsnorm",
+      "dtype": "bf16",
+      "shape": {
+        "m": 257,
+        "n": 128,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "0e5ab67bc0a2346a2d98cabdb4e4163f8fa4fc8c1753ad14e57edd02fd4c6211",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 131841,
+      "sfu_ops": 257,
+      "effective_flops": 131841,
+      "min_bytes": 131840,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 65,
+      "AI_FLOPs_per_byte": 1.0000075849514563,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.07152777777777777,
+      "T_mem_streaming_us": 0.0885608097449438,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.0036349224800007575,
+      "T_streaming_reference_us": 0.0885608097449438,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 172.14650204653807,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "row_sum",
+      "kind": "row_sum",
+      "dtype": "f32",
+      "shape": {
+        "m": 73,
+        "n": 65,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "81fd50d4b180d6785985eccb93f1f4d93076e77bceaf17fa6ef25188a4968337",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 4672,
+      "sfu_ops": 0,
+      "effective_flops": 4672,
+      "min_bytes": 19272,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 73,
+      "AI_FLOPs_per_byte": 0.24242424242424243,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.010455729166666667,
+      "T_mem_streaming_us": 0.012945569822546701,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0.00012880938271526716,
+      "T_streaming_reference_us": 0.012945569822546701,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 24.36406332229902,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    },
+    {
+      "name": "transpose",
+      "kind": "transpose",
+      "dtype": "f32",
+      "shape": {
+        "m": 73,
+        "n": 129,
+        "k": 1,
+        "groups": 1
+      },
+      "source_sha256": "ba2e1281f032c0ff29e781f234f5112e59b1e66fc022a2d733465e28554ee74e",
+      "group_lengths": null,
+      "active_groups": 1,
+      "matrix_flops": 0,
+      "fp32_aux_ops": 0,
+      "sfu_ops": 0,
+      "effective_flops": 0,
+      "min_bytes": 75336,
+      "padded_matrix_flops": 0,
+      "matrix_padding_extra_ratio": null,
+      "active_matrix_tiles": null,
+      "launched_blocks": 15,
+      "AI_FLOPs_per_byte": 0,
+      "T_compute_theory_us": null,
+      "T_mem_theoretical_us": 0.04087239583333333,
+      "T_mem_streaming_us": 0.05060540930631892,
+      "T_roof_theory_us": null,
+      "T_compute_sustained_reference_us": 0,
+      "T_streaming_reference_us": 0.05060540930631892,
+      "ridge_theoretical_FLOPs_per_byte": null,
+      "ridge_sustained_reference_FLOPs_per_byte": 24.36406332229902,
+      "resource_reference": "Memory-bound reference",
+      "classification": "Launch-bound candidate at eager entry; device resource classification provisional"
+    }
+  ],
+  "traces": {
+    "add_contiguous": {
+      "file": "profiles/add_contiguous.trace.json",
+      "kernel_count": 5,
+      "duration_us": [
+        8.448,
+        9.472,
+        8.448,
+        13.056,
+        8.96
+      ],
+      "median_task_us": 8.96,
+      "streams": {
+        "0": {
+          "count": 5,
+          "median_task_us": 8.96
+        }
+      },
+      "kernel_union_us": 48.3837890625,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 10,
+      "trace_grid": [
+        2048,
+        1,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "add_contiguous/iteration_0",
+          "profiled_host_range_us": 565.852,
+          "kernel_durations_us": [
+            8.448
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730735337.984,
+              "end": 6056730735346.433,
+              "stream": 0,
+              "correlation": 15
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 38.271,
+              "start": 6056730735250.032,
+              "end": 6056730735288.304,
+              "correlation": 15
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_contiguous/iteration_1",
+          "profiled_host_range_us": 239.392,
+          "kernel_durations_us": [
+            9.472
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730735626.752,
+              "end": 6056730735636.224,
+              "stream": 0,
+              "correlation": 35
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 11.19,
+              "start": 6056730735589.078,
+              "end": 6056730735600.269,
+              "correlation": 35
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_contiguous/iteration_2",
+          "profiled_host_range_us": 209.723,
+          "kernel_durations_us": [
+            8.448
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730735849.472,
+              "end": 6056730735857.92,
+              "stream": 0,
+              "correlation": 55
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.639,
+              "start": 6056730735815.884,
+              "end": 6056730735824.522,
+              "correlation": 55
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_contiguous/iteration_3",
+          "profiled_host_range_us": 309.017,
+          "kernel_durations_us": [
+            13.056
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730736162.816,
+              "end": 6056730736175.872,
+              "stream": 0,
+              "correlation": 78
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 10.034,
+              "start": 6056730736117.222,
+              "end": 6056730736127.256,
+              "correlation": 78
+            }
+          ],
+          "allocation_API_us": [
+            70.823
+          ]
+        },
+        {
+          "name": "add_contiguous/iteration_4",
+          "profiled_host_range_us": 200.425,
+          "kernel_durations_us": [
+            8.96
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730736379.392,
+              "end": 6056730736388.352,
+              "stream": 0,
+              "correlation": 98
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.955,
+              "start": 6056730736346.944,
+              "end": 6056730736354.899,
+              "correlation": 98
+            }
+          ],
+          "allocation_API_us": []
+        }
+      ]
+    },
+    "add_strided": {
+      "file": "profiles/add_strided.trace.json",
+      "kernel_count": 5,
+      "duration_us": [
+        15.36,
+        14.336,
+        14.336,
+        14.336,
+        14.592
+      ],
+      "median_task_us": 14.336,
+      "streams": {
+        "0": {
+          "count": 5,
+          "median_task_us": 14.336
+        }
+      },
+      "kernel_union_us": 72.9599609375,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 14,
+      "trace_grid": [
+        2048,
+        1,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "add_strided/iteration_0",
+          "profiled_host_range_us": 305.608,
+          "kernel_durations_us": [
+            15.36
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730773810.688,
+              "end": 6056730773826.049,
+              "stream": 0,
+              "correlation": 124
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 17.33,
+              "start": 6056730773767.869,
+              "end": 6056730773785.199,
+              "correlation": 124
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_strided/iteration_1",
+          "profiled_host_range_us": 216.494,
+          "kernel_durations_us": [
+            14.336
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730774041.344,
+              "end": 6056730774055.68,
+              "stream": 0,
+              "correlation": 144
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.973,
+              "start": 6056730774007.136,
+              "end": 6056730774016.108,
+              "correlation": 144
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_strided/iteration_2",
+          "profiled_host_range_us": 198.151,
+          "kernel_durations_us": [
+            14.336
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730774250.24,
+              "end": 6056730774264.576,
+              "stream": 0,
+              "correlation": 164
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.466,
+              "start": 6056730774216.1,
+              "end": 6056730774224.565,
+              "correlation": 164
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_strided/iteration_3",
+          "profiled_host_range_us": 194.06,
+          "kernel_durations_us": [
+            14.336
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730774445.056,
+              "end": 6056730774459.392,
+              "stream": 0,
+              "correlation": 184
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.699,
+              "start": 6056730774412.771,
+              "end": 6056730774420.471,
+              "correlation": 184
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "add_strided/iteration_4",
+          "profiled_host_range_us": 190.211,
+          "kernel_durations_us": [
+            14.592
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730774650.624,
+              "end": 6056730774665.216,
+              "stream": 0,
+              "correlation": 204
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.125,
+              "start": 6056730774619.104,
+              "end": 6056730774626.229,
+              "correlation": 204
+            }
+          ],
+          "allocation_API_us": []
+        }
+      ]
+    },
+    "grouped_swiglu": {
+      "file": "profiles/grouped_swiglu.trace.json",
+      "kernel_count": 5,
+      "duration_us": [
+        13.312,
+        13.568,
+        13.056,
+        13.568,
+        13.056
+      ],
+      "median_task_us": 13.312,
+      "streams": {
+        "0": {
+          "count": 5,
+          "median_task_us": 13.312
+        }
+      },
+      "kernel_union_us": 66.5595703125,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 210,
+      "trace_grid": [
+        18,
+        1,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "grouped_swiglu/iteration_0",
+          "profiled_host_range_us": 313.616,
+          "kernel_durations_us": [
+            13.312
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730794459.648,
+              "end": 6056730794472.96,
+              "stream": 0,
+              "correlation": 230
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 16.348,
+              "start": 6056730794417.34,
+              "end": 6056730794433.6875,
+              "correlation": 230
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "grouped_swiglu/iteration_1",
+          "profiled_host_range_us": 221.681,
+          "kernel_durations_us": [
+            13.568
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730794697.472,
+              "end": 6056730794711.04,
+              "stream": 0,
+              "correlation": 252
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 9.996,
+              "start": 6056730794662.701,
+              "end": 6056730794672.697,
+              "correlation": 252
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "grouped_swiglu/iteration_2",
+          "profiled_host_range_us": 208.081,
+          "kernel_durations_us": [
+            13.056
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730794917.12,
+              "end": 6056730794930.176,
+              "stream": 0,
+              "correlation": 274
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.117,
+              "start": 6056730794884.023,
+              "end": 6056730794892.141,
+              "correlation": 274
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "grouped_swiglu/iteration_3",
+          "profiled_host_range_us": 212.153,
+          "kernel_durations_us": [
+            13.568
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730795136.512,
+              "end": 6056730795150.08,
+              "stream": 0,
+              "correlation": 296
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.491,
+              "start": 6056730795103.653,
+              "end": 6056730795111.145,
+              "correlation": 296
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "grouped_swiglu/iteration_4",
+          "profiled_host_range_us": 192.403,
+          "kernel_durations_us": [
+            13.056
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730795337.216,
+              "end": 6056730795350.271,
+              "stream": 0,
+              "correlation": 318
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.756,
+              "start": 6056730795304.951,
+              "end": 6056730795312.707,
+              "correlation": 318
+            }
+          ],
+          "allocation_API_us": []
+        }
+      ]
+    },
+    "dual_stream_eager": {
+      "file": "profiles/dual_stream_eager.trace.json",
+      "kernel_count": 10,
+      "duration_us": [
+        32.256,
+        25.344,
+        33.024,
+        24.832,
+        33.536,
+        24.064,
+        33.28,
+        25.088,
+        32,
+        25.856
+      ],
+      "median_task_us": 28.928,
+      "streams": {
+        "2": {
+          "count": 5,
+          "median_task_us": 33.024
+        },
+        "5": {
+          "count": 5,
+          "median_task_us": 25.088
+        }
+      },
+      "kernel_union_us": 289.28125,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 170,
+      "trace_grid": [
+        104,
+        1,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "dual_stream_eager/iteration_0",
+          "profiled_host_range_us": 1155.358,
+          "kernel_durations_us": [
+            32.256,
+            25.344
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730907433.728,
+              "end": 6056730907465.983,
+              "stream": 2,
+              "correlation": 347
+            },
+            {
+              "start": 6056730907876.096,
+              "end": 6056730907901.439,
+              "stream": 5,
+              "correlation": 368
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 17.874,
+              "start": 6056730907048.108,
+              "end": 6056730907065.982,
+              "correlation": 347
+            },
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 22.715,
+              "start": 6056730907466.032,
+              "end": 6056730907488.747,
+              "correlation": 368
+            }
+          ],
+          "allocation_API_us": [
+            50.09,
+            106.026
+          ]
+        },
+        {
+          "name": "dual_stream_eager/iteration_1",
+          "profiled_host_range_us": 451.392,
+          "kernel_durations_us": [
+            33.024,
+            24.832
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730908197.12,
+              "end": 6056730908230.145,
+              "stream": 2,
+              "correlation": 390
+            },
+            {
+              "start": 6056730908349.952,
+              "end": 6056730908374.784,
+              "stream": 5,
+              "correlation": 408
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 12.731,
+              "start": 6056730908156.6,
+              "end": 6056730908169.331,
+              "correlation": 390
+            },
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.364,
+              "start": 6056730908309.891,
+              "end": 6056730908318.255,
+              "correlation": 408
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_stream_eager/iteration_2",
+          "profiled_host_range_us": 351.894,
+          "kernel_durations_us": [
+            33.536,
+            24.064
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730908580.096,
+              "end": 6056730908613.632,
+              "stream": 2,
+              "correlation": 430
+            },
+            {
+              "start": 6056730908712.96,
+              "end": 6056730908737.024,
+              "stream": 5,
+              "correlation": 448
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.342,
+              "start": 6056730908544.572,
+              "end": 6056730908552.914,
+              "correlation": 430
+            },
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.564,
+              "start": 6056730908676.134,
+              "end": 6056730908683.698,
+              "correlation": 448
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_stream_eager/iteration_3",
+          "profiled_host_range_us": 480.173,
+          "kernel_durations_us": [
+            33.28,
+            25.088
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730909041.408,
+              "end": 6056730909074.688,
+              "stream": 2,
+              "correlation": 473
+            },
+            {
+              "start": 6056730909200.384,
+              "end": 6056730909225.472,
+              "stream": 5,
+              "correlation": 494
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.271,
+              "start": 6056730908996.363,
+              "end": 6056730909004.635,
+              "correlation": 473
+            },
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.641,
+              "start": 6056730909151.495,
+              "end": 6056730909159.136,
+              "correlation": 494
+            }
+          ],
+          "allocation_API_us": [
+            59.032,
+            21.65
+          ]
+        },
+        {
+          "name": "dual_stream_eager/iteration_4",
+          "profiled_host_range_us": 321.324,
+          "kernel_durations_us": [
+            32,
+            25.856
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056730909413.888,
+              "end": 6056730909445.888,
+              "stream": 2,
+              "correlation": 516
+            },
+            {
+              "start": 6056730909530.368,
+              "end": 6056730909556.225,
+              "stream": 5,
+              "correlation": 534
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.715,
+              "start": 6056730909380.284,
+              "end": 6056730909387.999,
+              "correlation": 516
+            },
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 6.335,
+              "start": 6056730909494.943,
+              "end": 6056730909501.278,
+              "correlation": 534
+            }
+          ],
+          "allocation_API_us": []
+        }
+      ]
+    },
+    "large_gemm": {
+      "file": "profiles/large_gemm.trace.json",
+      "kernel_count": 5,
+      "duration_us": [
+        192.256,
+        196.864,
+        181.76,
+        184.32,
+        215.296
+      ],
+      "median_task_us": 192.256,
+      "streams": {
+        "0": {
+          "count": 5,
+          "median_task_us": 192.256
+        }
+      },
+      "kernel_union_us": 970.49609375,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 150,
+      "trace_grid": [
+        32,
+        16,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "large_gemm/iteration_0",
+          "profiled_host_range_us": 521.958,
+          "kernel_durations_us": [
+            192.256
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056731193526.784,
+              "end": 6056731193719.04,
+              "stream": 0,
+              "correlation": 558
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 18.063,
+              "start": 6056731193480.136,
+              "end": 6056731193498.199,
+              "correlation": 558
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "large_gemm/iteration_1",
+          "profiled_host_range_us": 473.11,
+          "kernel_durations_us": [
+            196.864
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056731193976.064,
+              "end": 6056731194172.929,
+              "stream": 0,
+              "correlation": 578
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 10.58,
+              "start": 6056731193939.595,
+              "end": 6056731193950.175,
+              "correlation": 578
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "large_gemm/iteration_2",
+          "profiled_host_range_us": 451.581,
+          "kernel_durations_us": [
+            181.76
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056731194443.52,
+              "end": 6056731194625.279,
+              "stream": 0,
+              "correlation": 598
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 7.909,
+              "start": 6056731194409.357,
+              "end": 6056731194417.267,
+              "correlation": 598
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "large_gemm/iteration_3",
+          "profiled_host_range_us": 438.489,
+          "kernel_durations_us": [
+            184.32
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056731194892.288,
+              "end": 6056731195076.608,
+              "stream": 0,
+              "correlation": 618
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 8.468,
+              "start": 6056731194858.084,
+              "end": 6056731194866.552,
+              "correlation": 618
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "large_gemm/iteration_4",
+          "profiled_host_range_us": 522.622,
+          "kernel_durations_us": [
+            215.296
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056731195431.168,
+              "end": 6056731195646.464,
+              "stream": 0,
+              "correlation": 641
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcModuleLaunchKernel",
+              "dur": 9.713,
+              "start": 6056731195384.739,
+              "end": 6056731195394.452,
+              "correlation": 641
+            }
+          ],
+          "allocation_API_us": [
+            63.853
+          ]
+        }
+      ]
+    },
+    "empty": {
+      "file": "followup/empty.trace.json",
+      "kernel_count": 5,
+      "duration_us": [
+        1.792,
+        1.792,
+        1.536,
+        1.536,
+        1.536
+      ],
+      "median_task_us": 1.536,
+      "streams": {
+        "0": {
+          "count": 5,
+          "median_task_us": 1.536
+        }
+      },
+      "kernel_union_us": 8.1923828125,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 1,
+      "trace_grid": [
+        1,
+        1,
+        1
+      ],
+      "matched_iterations": []
+    },
+    "dual_graph": {
+      "file": "followup/dual_graph.trace.json",
+      "kernel_count": 10,
+      "duration_us": [
+        23.8,
+        23.321,
+        22.7,
+        22.18,
+        22.27,
+        22,
+        22.55,
+        22.01,
+        22.32,
+        22.13
+      ],
+      "median_task_us": 22.295,
+      "streams": {
+        "5": {
+          "count": 5,
+          "median_task_us": 22.13
+        },
+        "8": {
+          "count": 5,
+          "median_task_us": 22.55
+        }
+      },
+      "kernel_union_us": 225.2802734375,
+      "cross_stream_overlap_us": 0,
+      "overlap_over_union": 0,
+      "trace_registers": 170,
+      "trace_grid": [
+        104,
+        1,
+        1
+      ],
+      "matched_iterations": [
+        {
+          "name": "dual_graph/iteration_0",
+          "profiled_host_range_us": 401.417,
+          "kernel_durations_us": [
+            23.8,
+            23.321
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056915928491.881,
+              "end": 6056915928515.681,
+              "stream": 8,
+              "correlation": 60
+            },
+            {
+              "start": 6056915928421.57,
+              "end": 6056915928444.892,
+              "stream": 5,
+              "correlation": 47
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcGraphLaunch",
+              "dur": 16.45,
+              "start": 6056915928306.775,
+              "end": 6056915928323.226,
+              "correlation": 47
+            },
+            {
+              "name": "mcGraphLaunch",
+              "dur": 6.719,
+              "start": 6056915928401.738,
+              "end": 6056915928408.457,
+              "correlation": 60
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_graph/iteration_1",
+          "profiled_host_range_us": 258.355,
+          "kernel_durations_us": [
+            22.7,
+            22.18
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056915928775.133,
+              "end": 6056915928797.833,
+              "stream": 8,
+              "correlation": 90
+            },
+            {
+              "start": 6056915928722.212,
+              "end": 6056915928744.392,
+              "stream": 5,
+              "correlation": 77
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcGraphLaunch",
+              "dur": 5.835,
+              "start": 6056915928681.02,
+              "end": 6056915928686.8545,
+              "correlation": 77
+            },
+            {
+              "name": "mcGraphLaunch",
+              "dur": 5.132,
+              "start": 6056915928728.84,
+              "end": 6056915928733.972,
+              "correlation": 90
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_graph/iteration_2",
+          "profiled_host_range_us": 239.28,
+          "kernel_durations_us": [
+            22.27,
+            22
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056915929035.054,
+              "end": 6056915929057.323,
+              "stream": 8,
+              "correlation": 120
+            },
+            {
+              "start": 6056915928983.034,
+              "end": 6056915929005.034,
+              "stream": 5,
+              "correlation": 107
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcGraphLaunch",
+              "dur": 5.989,
+              "start": 6056915928946.264,
+              "end": 6056915928952.253,
+              "correlation": 107
+            },
+            {
+              "name": "mcGraphLaunch",
+              "dur": 4.741,
+              "start": 6056915928992.444,
+              "end": 6056915928997.186,
+              "correlation": 120
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_graph/iteration_3",
+          "profiled_host_range_us": 237.707,
+          "kernel_durations_us": [
+            22.55,
+            22.01
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056915929282.636,
+              "end": 6056915929305.186,
+              "stream": 8,
+              "correlation": 150
+            },
+            {
+              "start": 6056915929255.006,
+              "end": 6056915929277.016,
+              "stream": 5,
+              "correlation": 137
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcGraphLaunch",
+              "dur": 5.158,
+              "start": 6056915929192.46,
+              "end": 6056915929197.618,
+              "correlation": 137
+            },
+            {
+              "name": "mcGraphLaunch",
+              "dur": 4.265,
+              "start": 6056915929238.562,
+              "end": 6056915929242.826,
+              "correlation": 150
+            }
+          ],
+          "allocation_API_us": []
+        },
+        {
+          "name": "dual_graph/iteration_4",
+          "profiled_host_range_us": 233.634,
+          "kernel_durations_us": [
+            22.32,
+            22.13
+          ],
+          "kernel_intervals": [
+            {
+              "start": 6056915929525.137,
+              "end": 6056915929547.457,
+              "stream": 8,
+              "correlation": 180
+            },
+            {
+              "start": 6056915929477.297,
+              "end": 6056915929499.427,
+              "stream": 5,
+              "correlation": 167
+            }
+          ],
+          "launch_API_us": [
+            {
+              "name": "mcGraphLaunch",
+              "dur": 5.681,
+              "start": 6056915929437.379,
+              "end": 6056915929443.06,
+              "correlation": 167
+            },
+            {
+              "name": "mcGraphLaunch",
+              "dur": 4.3,
+              "start": 6056915929483.719,
+              "end": 6056915929488.019,
+              "correlation": 180
+            }
+          ],
+          "allocation_API_us": []
+        }
+      ]
+    }
+  },
+  "memory_counter_validation": {
+    "status": "rejected_for_absolute_traffic_and_bandwidth",
+    "controls": [
+      {
+        "name": "copy_128MiB",
+        "expected_bytes_per_direction": 134217728,
+        "reported_read_bytes": [
+          8398536,
+          8398536,
+          8398536
+        ],
+        "reported_write_bytes": [
+          16777288,
+          16777288,
+          16777288
+        ],
+        "write_reported_over_expected": 0.12500053644180298,
+        "read_reported_over_expected": 0.06257396936416626
+      },
+      {
+        "name": "copy_512MiB",
+        "expected_bytes_per_direction": 536870912,
+        "reported_read_bytes": [
+          33564344,
+          33564360,
+          33564360
+        ],
+        "reported_write_bytes": [
+          67108928,
+          67108936,
+          67108936
+        ],
+        "write_reported_over_expected": 0.12500013411045074,
+        "read_reported_over_expected": 0.06251849234104156
+      }
+    ],
+    "reason": "128/512 MiB direct copy reports roughly 1/8 expected writes and 1/16 expected reads, far beyond L2 capacity. Unit/alias mapping unresolved. No guessed scale factor applied; L2 metrics also unvalidated."
+  }
+}

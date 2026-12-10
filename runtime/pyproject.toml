@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moonmetax-runtime"
+version = "0.1.0"
+description = "Checked executor and existing-kernel providers for MoonMetaX artifacts"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+py-modules = ["moonmetax_runtime", "moonmetax_frontend", "moonmetax_providers"]

@@ -1,0 +1,107 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/moonmetax"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn c550() -> Device
+
+pub fn compile(@json.Json) -> @json.Json raise CompileError
+
+pub fn decode_operator(@json.Json) -> Operator raise CompileError
+
+pub fn emit(Operator, Schedule) -> String
+
+pub fn lower_bound_us(Operator, Double, Double) -> Double raise CompileError
+
+pub fn plan(Operator, Device) -> Schedule raise CompileError
+
+pub fn process(String) -> String
+
+pub fn reference(Operator, Array[Double], Array[Double], Array[Int32]) -> Array[Double] raise CompileError
+
+pub fn workload(Operator) -> Workload
+
+// Errors
+pub suberror CompileError {
+  Invalid(String)
+}
+
+// Types and methods
+#derive(Eq)
+pub(all) enum DType {
+  F32
+  F16
+  BF16
+}
+pub fn DType::equal(Self, Self) -> Bool
+pub fn DType::not_equal(Self, Self) -> Bool
+
+pub(all) struct Device {
+  name : String
+  warp_size : Int32
+  compute_units : Int32
+  shared_bytes : Int32
+  max_block_elements : Int32
+  matrix_fp16 : Bool
+  matrix_bf16 : Bool
+}
+
+pub(all) enum Expr {
+  X
+  Y
+  Constant(Double)
+  Add(Expr, Expr)
+  Mul(Expr, Expr)
+  Square(Expr)
+  Silu(Expr)
+}
+
+pub(all) enum Kind {
+  Map(Expr)
+  Transpose
+  RowReduce(Expr, mean~ : Bool)
+  RMSNorm(eps~ : Double)
+  Matmul
+  GroupedMatmul(swiglu~ : Bool)
+}
+
+pub(all) struct Operator {
+  name : String
+  kind : Kind
+  dtype : DType
+  m : Int32
+  n : Int32
+  k : Int32
+  groups : Int32
+  scheduling : String
+  block_m : Int32
+  block_n : Int32
+  block_k : Int32
+  num_warps : Int32
+  num_stages : Int32
+}
+
+pub(all) struct Schedule {
+  block_m : Int32
+  block_n : Int32
+  block_k : Int32
+  warps : Int32
+  stages : Int32
+  shared_estimate : Int32
+  mode : String
+  reason : String
+}
+
+pub(all) struct Workload {
+  matrix_flops : Double
+  logical_bytes_min : Double
+  logical_bytes_max : Double
+  output_bytes : Double
+}
+
+// Type aliases
+
+// Traits

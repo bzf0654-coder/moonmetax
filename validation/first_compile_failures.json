@@ -1,0 +1,109 @@
+{
+  "environment": {
+    "torch": "2.10.0+metax3.10.2.6",
+    "maca": "3.10.2.6",
+    "device": "_CudaDeviceProperties(name='MetaX C550', major=8, minor=0, total_memory=15584MB, multi_processor_count=104, uuid=96e93bf6-1356-f380-8ab3-d52aedcacd80, pci_bus_id=43, pci_device_id=0, pci_domain_id=0, L2_cache_size=8MB)"
+  },
+  "results": [
+    {
+      "directory": "generated/r1/add",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "90e6536eaaa2d371b4b780fa45aef5bbea31851a5e1ee8d05a3ac42a94815520"
+    },
+    {
+      "directory": "generated/r1/grouped",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 102, in run\n    actual=artifact.launch(x,y,offsets)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/runtime/moonmetax_runtime.py\", line 140, in launch\n    self.kernel[(grid,)](x,y,offsets,out,counter,m,n,k,groups,*x.stride(),*y.stride(),*out.stride(),bm,bn,bk,bound,**kw)\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 370, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 723, in run\n    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 852, in _do_compile\n    kernel = self.compile(src, target=target, options=options.__dict__)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 304, in compile\n    module = src.make_ir(target, options, codegen_fns, module_map, context)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 80, in make_ir\n    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntriton.compiler.errors.CompilationError: at 5:8:\ndef kernel(A, W, OFFSETS, O, COUNTER, M: tl.constexpr, N: tl.constexpr, K: tl.constexpr, E: tl.constexpr, SA0: tl.constexpr, SA1: tl.constexpr, SW0: tl.constexpr, SW1: tl.constexpr, SW2: tl.constexpr, SO0: tl.constexpr, SO1: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, TASK_BOUND: tl.constexpr):\n    task = tl.program_id(0)\n    while task < TASK_BOUND:\n        prefix = 0\n        for e in range(E):\n        ^\nAssertionError('Loop-carried variable prefix has initial type int32 but is re-assigned to int64 in loop! Please make sure that the type stays consistent.')\n"
+    },
+    {
+      "directory": "generated/r1/grouped_persistent",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 102, in run\n    actual=artifact.launch(x,y,offsets)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/runtime/moonmetax_runtime.py\", line 140, in launch\n    self.kernel[(grid,)](x,y,offsets,out,counter,m,n,k,groups,*x.stride(),*y.stride(),*out.stride(),bm,bn,bk,bound,**kw)\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 370, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 723, in run\n    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 852, in _do_compile\n    kernel = self.compile(src, target=target, options=options.__dict__)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 304, in compile\n    module = src.make_ir(target, options, codegen_fns, module_map, context)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 80, in make_ir\n    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntriton.compiler.errors.CompilationError: at 5:8:\ndef kernel(A, W, OFFSETS, O, COUNTER, M: tl.constexpr, N: tl.constexpr, K: tl.constexpr, E: tl.constexpr, SA0: tl.constexpr, SA1: tl.constexpr, SW0: tl.constexpr, SW1: tl.constexpr, SW2: tl.constexpr, SO0: tl.constexpr, SO1: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, TASK_BOUND: tl.constexpr):\n    task = tl.atomic_add(COUNTER, 1)\n    while task < TASK_BOUND:\n        prefix = 0\n        for e in range(E):\n        ^\nAssertionError('Loop-carried variable prefix has initial type int32 but is re-assigned to int64 in loop! Please make sure that the type stays consistent.')\n"
+    },
+    {
+      "directory": "generated/r1/grouped_swiglu",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/tools/device_validate.py\", line 102, in run\n    actual=artifact.launch(x,y,offsets)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r1/runtime/moonmetax_runtime.py\", line 140, in launch\n    self.kernel[(grid,)](x,y,offsets,out,counter,m,n,k,groups,*x.stride(),*y.stride(),*out.stride(),bm,bn,bk,bound,**kw)\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 370, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 723, in run\n    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/runtime/jit.py\", line 852, in _do_compile\n    kernel = self.compile(src, target=target, options=options.__dict__)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 304, in compile\n    module = src.make_ir(target, options, codegen_fns, module_map, context)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/triton/compiler/compiler.py\", line 80, in make_ir\n    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntriton.compiler.errors.CompilationError: at 5:8:\ndef kernel(A, W, OFFSETS, O, COUNTER, M: tl.constexpr, N: tl.constexpr, K: tl.constexpr, E: tl.constexpr, SA0: tl.constexpr, SA1: tl.constexpr, SW0: tl.constexpr, SW1: tl.constexpr, SW2: tl.constexpr, SO0: tl.constexpr, SO1: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, TASK_BOUND: tl.constexpr):\n    task = tl.program_id(0)\n    while task < TASK_BOUND:\n        prefix = 0\n        for e in range(E):\n        ^\nAssertionError('Loop-carried variable prefix has initial type int32 but is re-assigned to int64 in loop! Please make sure that the type stays consistent.')\n"
+    },
+    {
+      "directory": "generated/r1/matmul",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "2bfef618046b2c68a9e2ca963b7af0b3d8abdee133659ce93264035f1c48dbb0"
+    },
+    {
+      "directory": "generated/r1/mean_square",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 2.384185791015625e-07,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 2.384185791015625e-07,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "0932e7c34a9648d8fc307bd169bfd77d892e678642145cf298dd5d952f526d8b"
+    },
+    {
+      "directory": "generated/r1/rmsnorm",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "0e5ab67bc0a2346a2d98cabdb4e4163f8fa4fc8c1753ad14e57edd02fd4c6211"
+    },
+    {
+      "directory": "generated/r1/transpose",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "ba2e1281f032c0ff29e781f234f5112e59b1e66fc022a2d733465e28554ee74e"
+    }
+  ]
+}

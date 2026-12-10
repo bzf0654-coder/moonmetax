@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+import { readFile, mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve, join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const digest = data => createHash('sha256').update(data).digest('hex');
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
+  return value;
+}
+async function compile(raw) {
+  const compiled = join(root, '_build/js/release/build/cmd/main/main.js');
+  if (!existsSync(compiled)) throw new Error('Build the compiler first: moon build --target js --release');
+  const child = spawnSync(process.execPath, [join(root, 'tools/compiler_host.mjs'), compiled], {
+    input: raw, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+  });
+  if (child.status !== 0) throw new Error(child.stderr || `compiler exited ${child.status}`);
+  const result = JSON.parse(child.stdout);
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+  const spec = JSON.parse(raw);
+  const compilerHash = digest(await readFile(compiled));
+  result.compiler_sha256 = compilerHash;
+  result.specification = spec;
+  result.source_sha256 = digest(result.source);
+  result.cache_key = digest(JSON.stringify(canonical({ spec, compilerHash })));
+  return result;
+}
+
+async function save(artifact, folder) {
+  const destination = resolve(folder);
+  const parent = dirname(destination);
+  await mkdir(parent, { recursive: true });
+  if (existsSync(destination)) {
+    const previous = JSON.parse(await readFile(join(destination, 'manifest.json'), 'utf8'));
+    if (previous.cache_key !== artifact.cache_key || digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) {
+      throw new Error(`Output already contains a different artifact: ${destination}`);
+    }
+    return;
+  }
+  const temporary = `${destination}.tmp-${randomUUID()}`;
+  await mkdir(temporary);
+  try {
+    const { source, ...manifest } = artifact;
+    await writeFile(join(temporary, 'kernel.py'), source);
+    await writeFile(join(temporary, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+    try { await rename(temporary, destination); }
+    catch (error) {
+      if (!existsSync(destination)) throw error;
+      const concurrent = JSON.parse(await readFile(join(destination, 'manifest.json'), 'utf8'));
+      if (concurrent.cache_key !== artifact.cache_key || digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) throw error;
+    }
+  } finally { await rm(temporary, { recursive: true, force: true }); }
+}
+
+try {
+  const [command, input, flag, output] = process.argv.slice(2);
+  if (!['compile', 'explain'].includes(command) || !input || (flag && flag !== '--out') || (flag && !output)) {
+    throw new Error('Usage: node bin/moonmetax.mjs compile|explain SPEC.json [--out ARTIFACT_DIRECTORY]');
+  }
+  const artifact = await compile(await readFile(input, 'utf8'));
+  if (command === 'compile') {
+    const folder = output || join(root, '.moonmetax', 'cache', artifact.cache_key);
+    await save(artifact, folder);
+    console.log(JSON.stringify({ ok: true, directory: resolve(folder), cache_key: artifact.cache_key, schedule: artifact.schedule }));
+  } else {
+    const { source, ...description } = artifact;
+    console.log(JSON.stringify(description, null, 2));
+  }
+} catch (error) {
+  console.error(JSON.stringify({ ok: false, error: error.message }));
+  process.exitCode = 1;
+}

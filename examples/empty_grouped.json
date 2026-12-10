@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"empty_grouped","kind":"grouped_matmul","dtype":"bf16","m":0,"n":17,"k":16,"groups":4}

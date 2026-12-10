@@ -1,0 +1,503 @@
+{
+  "protocol": "C/X/X/C, every sample retained, first5 arithmetic mean, independent first20 median, equal label legs, no extra warmup",
+  "results": [
+    {
+      "artifact": "large_matmul_hint",
+      "status": "measured",
+      "source_sha256": "47a1bc38a42390b5d99f8e8eb5e6c0982db1ac79ca98937c50b81fa2f272d88c",
+      "specification": {
+        "schema_version": 1,
+        "name": "square_gemm_tiling",
+        "kind": "matmul",
+        "dtype": "bf16",
+        "m": 2048,
+        "n": 2048,
+        "k": 2048,
+        "block_m": 64,
+        "block_n": 128,
+        "block_k": 32
+      },
+      "baseline": "artifact:2bfef618046b2c68a9e2ca963b7af0b3d8abdee133659ce93264035f1c48dbb0:92ee74efeef0c547d47131863ad7c57fabf7224802bdbab97dcb474cd5e107a6",
+      "entry": "prepared_offsets; candidate retains device offsets",
+      "metadata_preparation_us": 0.574,
+      "first_materialization_us": {
+        "C": 2249175.526,
+        "X": 337499.926
+      },
+      "windows": {
+        "5": {
+          "legs": [
+            {
+              "label": "C",
+              "samples": [
+                {
+                  "event_interval_us": 302.0800054073334,
+                  "synchronized_call_us": 364.317
+                },
+                {
+                  "event_interval_us": 253.1839907169342,
+                  "synchronized_call_us": 293.424
+                },
+                {
+                  "event_interval_us": 262.4000012874603,
+                  "synchronized_call_us": 302.048
+                },
+                {
+                  "event_interval_us": 240.63999950885773,
+                  "synchronized_call_us": 278.83
+                },
+                {
+                  "event_interval_us": 257.27999210357666,
+                  "synchronized_call_us": 294.315
+                }
+              ]
+            },
+            {
+              "label": "X",
+              "samples": [
+                {
+                  "event_interval_us": 242.17599630355835,
+                  "synchronized_call_us": 281.665
+                },
+                {
+                  "event_interval_us": 256.51198625564575,
+                  "synchronized_call_us": 296.741
+                },
+                {
+                  "event_interval_us": 247.55200743675232,
+                  "synchronized_call_us": 295.894
+                },
+                {
+                  "event_interval_us": 237.31200397014618,
+                  "synchronized_call_us": 276.127
+                },
+                {
+                  "event_interval_us": 231.1680018901825,
+                  "synchronized_call_us": 268.954
+                }
+              ]
+            },
+            {
+              "label": "X",
+              "samples": [
+                {
+                  "event_interval_us": 233.21600258350372,
+                  "synchronized_call_us": 271.647
+                },
+                {
+                  "event_interval_us": 258.5600018501282,
+                  "synchronized_call_us": 296.515
+                },
+                {
+                  "event_interval_us": 232.70399868488312,
+                  "synchronized_call_us": 269.668
+                },
+                {
+                  "event_interval_us": 255.48800826072693,
+                  "synchronized_call_us": 293.721
+                },
+                {
+                  "event_interval_us": 239.6160066127777,
+                  "synchronized_call_us": 276.79
+                }
+              ]
+            },
+            {
+              "label": "C",
+              "samples": [
+                {
+                  "event_interval_us": 256.51198625564575,
+                  "synchronized_call_us": 298.204
+                },
+                {
+                  "event_interval_us": 259.8400115966797,
+                  "synchronized_call_us": 297.77
+                },
+                {
+                  "event_interval_us": 261.1199915409088,
+                  "synchronized_call_us": 299.47
+                },
+                {
+                  "event_interval_us": 254.20799851417542,
+                  "synchronized_call_us": 296.767
+                },
+                {
+                  "event_interval_us": 256.25601410865784,
+                  "synchronized_call_us": 303.842
+                }
+              ]
+            }
+          ],
+          "event_interval_us": {
+            "C": 260.351999104023,
+            "X": 243.43040138483047,
+            "speedup": 1.0695130830945054
+          },
+          "synchronized_call_us": {
+            "C": 302.89869999999996,
+            "X": 282.7722,
+            "speedup": 1.071175667197836
+          }
+        },
+        "20": {
+          "legs": [
+            {
+              "label": "C",
+              "samples": [
+                {
+                  "event_interval_us": 250.36799907684326,
+                  "synchronized_call_us": 295.79
+                },
+                {
+                  "event_interval_us": 265.7279968261719,
+                  "synchronized_call_us": 304.12
+                },
+                {
+                  "event_interval_us": 259.5840096473694,
+                  "synchronized_call_us": 298.073
+                },
+                {
+                  "event_interval_us": 269.0559923648834,
+                  "synchronized_call_us": 294.989
+                },
+                {
+                  "event_interval_us": 255.23200631141663,
+                  "synchronized_call_us": 288.467
+                },
+                {
+                  "event_interval_us": 353.2800078392029,
+                  "synchronized_call_us": 390.209
+                },
+                {
+                  "event_interval_us": 264.70398902893066,
+                  "synchronized_call_us": 302.865
+                },
+                {
+                  "event_interval_us": 289.0239953994751,
+                  "synchronized_call_us": 333.399
+                },
+                {
+                  "event_interval_us": 261.3759934902191,
+                  "synchronized_call_us": 299.709
+                },
+                {
+                  "event_interval_us": 235.52000522613525,
+                  "synchronized_call_us": 273.008
+                },
+                {
+                  "event_interval_us": 258.8160037994385,
+                  "synchronized_call_us": 297.524
+                },
+                {
+                  "event_interval_us": 237.05600202083588,
+                  "synchronized_call_us": 294.363
+                },
+                {
+                  "event_interval_us": 239.3600046634674,
+                  "synchronized_call_us": 276.248
+                },
+                {
+                  "event_interval_us": 233.21600258350372,
+                  "synchronized_call_us": 271.45
+                },
+                {
+                  "event_interval_us": 337.15200424194336,
+                  "synchronized_call_us": 374.241
+                },
+                {
+                  "event_interval_us": 321.02400064468384,
+                  "synchronized_call_us": 358.244
+                },
+                {
+                  "event_interval_us": 258.30399990081787,
+                  "synchronized_call_us": 295.096
+                },
+                {
+                  "event_interval_us": 264.70398902893066,
+                  "synchronized_call_us": 303.255
+                },
+                {
+                  "event_interval_us": 255.48800826072693,
+                  "synchronized_call_us": 293.215
+                },
+                {
+                  "event_interval_us": 251.90401077270508,
+                  "synchronized_call_us": 293.818
+                }
+              ]
+            },
+            {
+              "label": "X",
+              "samples": [
+                {
+                  "event_interval_us": 252.41601467132568,
+                  "synchronized_call_us": 291.078
+                },
+                {
+                  "event_interval_us": 243.20000410079956,
+                  "synchronized_call_us": 280.493
+                },
+                {
+                  "event_interval_us": 242.43199825286865,
+                  "synchronized_call_us": 279.639
+                },
+                {
+                  "event_interval_us": 261.1199915409088,
+                  "synchronized_call_us": 299.693
+                },
+                {
+                  "event_interval_us": 229.88800704479218,
+                  "synchronized_call_us": 267.839
+                },
+                {
+                  "event_interval_us": 244.22399699687958,
+                  "synchronized_call_us": 281.473
+                },
+                {
+                  "event_interval_us": 239.1040027141571,
+                  "synchronized_call_us": 276.425
+                },
+                {
+                  "event_interval_us": 231.1680018901825,
+                  "synchronized_call_us": 296.358
+                },
+                {
+                  "event_interval_us": 231.1680018901825,
+                  "synchronized_call_us": 269.486
+                },
+                {
+                  "event_interval_us": 244.22399699687958,
+                  "synchronized_call_us": 281.827
+                },
+                {
+                  "event_interval_us": 239.1040027141571,
+                  "synchronized_call_us": 276.41
+                },
+                {
+                  "event_interval_us": 257.27999210357666,
+                  "synchronized_call_us": 295.561
+                },
+                {
+                  "event_interval_us": 247.0400035381317,
+                  "synchronized_call_us": 284.85
+                },
+                {
+                  "event_interval_us": 239.3600046634674,
+                  "synchronized_call_us": 276.93
+                },
+                {
+                  "event_interval_us": 256.51198625564575,
+                  "synchronized_call_us": 293.628
+                },
+                {
+                  "event_interval_us": 230.6559979915619,
+                  "synchronized_call_us": 294.334
+                },
+                {
+                  "event_interval_us": 246.0159957408905,
+                  "synchronized_call_us": 280.902
+                },
+                {
+                  "event_interval_us": 258.04799795150757,
+                  "synchronized_call_us": 296.857
+                },
+                {
+                  "event_interval_us": 231.6800057888031,
+                  "synchronized_call_us": 269.033
+                },
+                {
+                  "event_interval_us": 238.0799949169159,
+                  "synchronized_call_us": 276.272
+                }
+              ]
+            },
+            {
+              "label": "X",
+              "samples": [
+                {
+                  "event_interval_us": 265.21599292755127,
+                  "synchronized_call_us": 303.033
+                },
+                {
+                  "event_interval_us": 230.6559979915619,
+                  "synchronized_call_us": 268.656
+                },
+                {
+                  "event_interval_us": 230.9119999408722,
+                  "synchronized_call_us": 269.069
+                },
+                {
+                  "event_interval_us": 267.0080065727234,
+                  "synchronized_call_us": 321.72
+                },
+                {
+                  "event_interval_us": 236.28799617290497,
+                  "synchronized_call_us": 274.007
+                },
+                {
+                  "event_interval_us": 243.96799504756927,
+                  "synchronized_call_us": 282.064
+                },
+                {
+                  "event_interval_us": 238.3359968662262,
+                  "synchronized_call_us": 277.426
+                },
+                {
+                  "event_interval_us": 237.8239929676056,
+                  "synchronized_call_us": 276.002
+                },
+                {
+                  "event_interval_us": 233.21600258350372,
+                  "synchronized_call_us": 270.365
+                },
+                {
+                  "event_interval_us": 269.82399821281433,
+                  "synchronized_call_us": 308.209
+                },
+                {
+                  "event_interval_us": 242.43199825286865,
+                  "synchronized_call_us": 279.477
+                },
+                {
+                  "event_interval_us": 236.54399812221527,
+                  "synchronized_call_us": 294.7
+                },
+                {
+                  "event_interval_us": 259.0720057487488,
+                  "synchronized_call_us": 298.121
+                },
+                {
+                  "event_interval_us": 244.22399699687958,
+                  "synchronized_call_us": 282.978
+                },
+                {
+                  "event_interval_us": 258.8160037994385,
+                  "synchronized_call_us": 296.148
+                },
+                {
+                  "event_interval_us": 250.88000297546387,
+                  "synchronized_call_us": 288.515
+                },
+                {
+                  "event_interval_us": 240.89600145816803,
+                  "synchronized_call_us": 278.571
+                },
+                {
+                  "event_interval_us": 268.7999904155731,
+                  "synchronized_call_us": 312.614
+                },
+                {
+                  "event_interval_us": 235.00800132751465,
+                  "synchronized_call_us": 271.805
+                },
+                {
+                  "event_interval_us": 231.9359928369522,
+                  "synchronized_call_us": 295.143
+                }
+              ]
+            },
+            {
+              "label": "C",
+              "samples": [
+                {
+                  "event_interval_us": 262.4000012874603,
+                  "synchronized_call_us": 299.241
+                },
+                {
+                  "event_interval_us": 247.80799448490143,
+                  "synchronized_call_us": 284.565
+                },
+                {
+                  "event_interval_us": 248.31999838352203,
+                  "synchronized_call_us": 282.559
+                },
+                {
+                  "event_interval_us": 351.23199224472046,
+                  "synchronized_call_us": 390.007
+                },
+                {
+                  "event_interval_us": 269.82399821281433,
+                  "synchronized_call_us": 307.595
+                },
+                {
+                  "event_interval_us": 260.3519856929779,
+                  "synchronized_call_us": 299.034
+                },
+                {
+                  "event_interval_us": 314.36800956726074,
+                  "synchronized_call_us": 353.279
+                },
+                {
+                  "event_interval_us": 251.13600492477417,
+                  "synchronized_call_us": 295.028
+                },
+                {
+                  "event_interval_us": 254.97600436210632,
+                  "synchronized_call_us": 292.302
+                },
+                {
+                  "event_interval_us": 237.8239929676056,
+                  "synchronized_call_us": 275.411
+                },
+                {
+                  "event_interval_us": 231.9359928369522,
+                  "synchronized_call_us": 269.802
+                },
+                {
+                  "event_interval_us": 255.23200631141663,
+                  "synchronized_call_us": 292.543
+                },
+                {
+                  "event_interval_us": 232.44799673557281,
+                  "synchronized_call_us": 268.949
+                },
+                {
+                  "event_interval_us": 262.91200518608093,
+                  "synchronized_call_us": 300.802
+                },
+                {
+                  "event_interval_us": 252.6719868183136,
+                  "synchronized_call_us": 289.269
+                },
+                {
+                  "event_interval_us": 332.8000009059906,
+                  "synchronized_call_us": 405.495
+                },
+                {
+                  "event_interval_us": 261.8879973888397,
+                  "synchronized_call_us": 299.106
+                },
+                {
+                  "event_interval_us": 232.44799673557281,
+                  "synchronized_call_us": 270.391
+                },
+                {
+                  "event_interval_us": 244.9920028448105,
+                  "synchronized_call_us": 285.44
+                },
+                {
+                  "event_interval_us": 245.2480047941208,
+                  "synchronized_call_us": 282.554
+                }
+              ]
+            }
+          ],
+          "event_interval_us": {
+            "C": 256.51200115680695,
+            "X": 242.24000051617622,
+            "speedup": 1.0589167792693992
+          },
+          "synchronized_call_us": {
+            "C": 294.53975,
+            "X": 281.85425,
+            "speedup": 1.0450073043071022
+          }
+        }
+      },
+      "hardware_efficiency": null,
+      "execution_mode": "captured_graph_both",
+      "graph_preparation_us": 33184.069,
+      "precision_after_timing": "passed_3_repeats"
+    }
+  ]
+}

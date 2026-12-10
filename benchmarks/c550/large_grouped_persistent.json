@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"grouped_persistent_gemm","kind":"grouped_matmul","dtype":"bf16","m":4096,"n":512,"k":512,"groups":16,"scheduling":"persistent"}

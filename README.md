@@ -1,0 +1,85 @@
+# MoonMetaX
+
+MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入一份算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 的 Triton 程序及可解释的调度。Python 执行器在 MACA 当前 stream 上执行生成的设备代码。
+
+当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
+
+## 本地构建
+
+需要 MoonBit 和 Node.js。开发环境验证版本为 MoonBit `0.1.20261104`、Node.js 24。编译器库没有第三方 Mooncakes 依赖。
+
+```sh
+moon test --target js
+moon build --target js --release
+node bin/moonmetax.mjs compile examples/grouped.json --out generated/grouped
+node bin/moonmetax.mjs explain examples/grouped.json
+node --test tests/cli.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+产物目录包含 `kernel.py` 和 `manifest.json`。manifest 给出输入合同、分块、估计片上存储、编译器和源码 SHA-256、实际生成类型及待验证状态。并发相同构建通过原子目录发布合并；指定目录已有不同产物时返回错误。GPU 数值验证独立生成报告，编译成功的产物保持 `device_validation=pending`。
+
+manifest 同时给出矩阵运算量、逻辑读写字节范围和输出大小。MoonBit 的 `lower_bound_us` 接受调用者提供的同卡持续带宽与吞吐标尺，计算乐观时间下界。缓存重读、入队、同步和非线性指令的成本另行实测；硬件利用率在取得匹配标尺前保持为空。
+
+## 在 C550 执行
+
+本轮已验证环境为 C550 25% 分片、可用显存 15,584 MiB、MACA 3.10.2.6、PyTorch `2.10.0+metax3.10.2.6`、Triton 3.6。执行器使用环境中已经安装的 MACA PyTorch 和 Triton。将本地生成目录、`runtime/` 和 `tools/` 一起复制到设备目录。
+
+```python
+import sys
+sys.path.insert(0, "runtime")
+import torch
+from moonmetax_runtime import Artifact
+
+op = Artifact("generated/grouped")
+a = torch.randn(137, 47, device="cuda", dtype=torch.bfloat16)
+w = torch.randn(4, 73, 47, device="cuda", dtype=torch.bfloat16)
+offsets = torch.tensor([0, 0, 65, 66, 137], device="cuda", dtype=torch.int64)
+out = op.launch(a, w, offsets)
+```
+
+公开入口逐次验证形状、dtype、设备、步长、输出存储独立性和分组偏移。偏移值检查包含设备到主机传输；使用已验证偏移的调用者可显式传入 `validate_offsets=False`，性能报告会标注 prepared_offsets 入口。输出可由调用者提供，允许通过非重叠步长证明的视图。
+
+v0.1 的地址范围合同要求从张量首地址起的最大元素偏移不超过 2³¹−1，执行器按真实 stride 检查。矩阵索引利用该范围证明使用 32 位算术。资源超出当前能力的输入返回带原因的错误。
+
+显式 `op.capture(a, w, offsets)` 返回固定地址、形状和布局的 graph 执行计划。每次调用都重放真实计算并更新计划的输出；需要保留旧结果时调用者复制输出。输入值和合法偏移可原地更新，独立并发调用分别准备计划。缓存保存代码与计划，计算结果由每次执行产生。
+
+## 定义和扩展算子
+
+`examples/mean_square.json` 展示如何把平方表达式接到行均值归约。它复用同一个代码生成路径。编译期表达式目前支持 `x`、`y`、数值常量、`add`、`mul`、`square` 和 `silu`。输入转换为 FP32 计算，最后转换为声明的输出类型。
+
+```json
+{
+  "schema_version": 1,
+  "kind": "row_reduce",
+  "dtype": "f32",
+  "m": 259,
+  "n": 73,
+  "reduction": "mean",
+  "expression": {"op": "square", "arg": {"op": "x"}}
+}
+```
+
+NineToothed 的纯 f32 SSA 表达式子集通过 `moonmetax_frontend.from_ninetoothed` 导入，包含静态形状检查以及带操作位置的拒绝原因。已有完整内核通过 `moonmetax_providers.Providers` 注册，声明来源、dtype、布局、别名、stream 和工作区；九齿及 TileLang 的调用入口均可由提供方保留。TileLang 需要在设备中另行准备兼容环境，本轮设备未安装该包。[架构与扩展接口](docs/ARCHITECTURE.md)
+
+## 设备验收和性能
+
+```sh
+node tools/build_examples.mjs generated/examples
+python tools/device_validate.py generated/examples --output results/validation.json
+python tools/device_benchmark.py generated/examples --output results/eager.json
+node tools/build_examples.mjs generated/throughput benchmarks/c550
+python tools/device_benchmark.py generated/throughput --graphs --output results/graph.json
+```
+
+运行 GPU 任务时用 `tools/run_device.sh` 的独立工作目录和设备锁。时间按 C/X/X/C 保留全部首五和独立首二十样本，图捕获及首次物化另记。事件区间包含潜在入队空隙；带宽和矩阵持续峰值尚待校准时，报告中的硬件利用率为空。Python 基线、原生库、九齿以及 TileLang 的版本和入口各自具名。[冻结性能输入](benchmarks/PROTOCOL.md) · [设备验证记录](docs/VALIDATION.md)
+
+本轮 13 个样例通过设备正确性检查，包括连续和隔列跨步、每输入 3 次输出稳定、输入保护、空组、偏移变化、双 stream 与多轮常驻任务。首次 eager 性能中，部分分组和融合算子比本轮逐组 PyTorch 更快，普通单次调用存在回退。大规模 BF16 GEMM 仍落后于同卡原生对照，90% 硬件标尺和 95% 强基线的项目目标尚待完成。1,124 项旧目录的全面复验、mcBLAS Group GEMM 和 TileLang 真机对照列在后续里程碑。
+
+追加硬件诊断已取得约1.49TB/s持续copy、256TFLOP/s持续BF16矩阵参照及代表样例原生Task时间；限频标志和PMU计数有效性仍有缺口，未宣称接近硬件峰值。[峰值距离与工具核验](docs/PEAK_DISTANCE_C550.md)
+
+第二轮完成Task双锚点和正常TDP态核验：同窗口稳态原生BF16约241.40TFLOP/s，当前大GEMM约95.73TFLOP/s；写字节8倍差已定位兼容公式，读量在四档控制下作16倍请求等效标定。单graph双分支实测获得1.446×设备span加速，完整入口开销仍需改善。[第二轮实测与校准](docs/PEAK_DISTANCE_C550_R2.md)
+
+## 开源和参赛
+
+Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。比赛要求对应的交付与开发取舍记录见 [参赛说明](docs/COMPETITION.md)。本地模块命名为 `local/moonmetax`，发布前需按实际拥有的 Mooncakes 命名空间和公开仓库更新元数据。

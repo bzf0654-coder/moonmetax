@@ -1,0 +1,30 @@
+[
+  {
+    "file": "api.mbt",
+    "sha256": "f2d2cbb7a8969040e6aeedc2bdf445deeb17121c15a85584494061f99a7f1dc5"
+  },
+  {
+    "file": "compiler_wbtest.mbt",
+    "sha256": "d2bb19b3f89ea460d3504cde841ed2a523c0bd762d7553b8dd4deb020c826e79"
+  },
+  {
+    "file": "decode.mbt",
+    "sha256": "3c49fc7e2a5e59d344e286e3cac16f4f0d2703c7c6a2b787dcb73fcc47530d2a"
+  },
+  {
+    "file": "emit.mbt",
+    "sha256": "93cc28c83156ac62ff51d6307be4230c8220b826dffe17b63a2de978021fa72c"
+  },
+  {
+    "file": "reference.mbt",
+    "sha256": "6ecb357d0d31756f70665b39246d78510c710680d9df1c79f4a16db2ec846a51"
+  },
+  {
+    "file": "schedule.mbt",
+    "sha256": "080737fa621a105779dd9867b33d2b413d969d3f68b1ac7ff2dcf945e4384ab6"
+  },
+  {
+    "file": "types.mbt",
+    "sha256": "e7500142e77dbc75fd7914d5c9e095b13eab9fc792c23db2e9dbc7802173f030"
+  }
+]

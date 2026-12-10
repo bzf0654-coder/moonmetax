@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"persistent_multiple_iterations","kind":"grouped_matmul","dtype":"bf16","m":4097,"n":73,"k":47,"groups":4,"scheduling":"persistent"}

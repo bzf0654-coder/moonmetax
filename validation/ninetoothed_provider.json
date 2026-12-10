@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "contract": {
+    "source": "ninetoothed",
+    "dtype": [
+      "f32"
+    ],
+    "layouts": [
+      "contiguous"
+    ],
+    "alias": "independent",
+    "stream": "current",
+    "workspace": "provider_defined"
+  },
+  "source": "/data/ninetoothed-c550-r107-2-20261210/r107-2/catalog/src/ntops_lab/kernels/pointwise/add.py",
+  "source_sha256": "18d9d060c4f8575462ed8dd8d67d80d24ed3444508abfbeed34b00aaa353c29c",
+  "dtype": "torch.float32",
+  "device": "cuda:0",
+  "input_elements": 73,
+  "torch": "2.10.0+metax3.10.2.6"
+}

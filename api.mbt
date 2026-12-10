@@ -1,0 +1,89 @@
+///|
+fn schedule_json(s : Schedule) -> Json {
+  {
+    "block_m": s.block_m,
+    "block_n": s.block_n,
+    "block_k": s.block_k,
+    "num_warps": s.warps,
+    "num_stages": s.stages,
+    "shared_estimate_bytes": s.shared_estimate,
+    "mode": s.mode,
+    "reason": s.reason,
+  }
+}
+
+///|
+pub fn compile(value : Json) -> Json raise CompileError {
+  let op = decode_operator(value)
+  let device = match field(value, "device") {
+    Some(d) => decode_device(d)
+    None => c550()
+  }
+  let schedule = plan(op, device)
+  let work = workload(op)
+  let task_bound = (ceil_div(op.m, schedule.block_m) + op.groups) *
+    ceil_div(op.n, schedule.block_n)
+  let kind = string_field(value, "kind", "")
+  {
+    "schema_version": 1,
+    "compiler": "moonmetax/0.1.0",
+    "ok": true,
+    "name": op.name,
+    "kind": kind,
+    "dtype": dtype_name(op.dtype),
+    "shape": { "m": op.m, "n": op.n, "k": op.k, "groups": op.groups },
+    "target": device.name,
+    "warp_size": device.warp_size,
+    "compute_units": device.compute_units,
+    "implementation": "generated_triton",
+    "device_validation": "pending",
+    "schedule": schedule_json(schedule),
+    "workload": {
+      "matrix_flops": work.matrix_flops,
+      "logical_bytes_min": work.logical_bytes_min,
+      "logical_bytes_max": work.logical_bytes_max,
+      "output_bytes": work.output_bytes,
+      "hardware_efficiency": @json.null,
+      "note": "logical distinct-data estimate; measured cache, traffic and sustained rates are required for hardware efficiency",
+    },
+    "source": emit(op, schedule),
+    "task_bound": task_bound,
+    "contract": {
+      "accumulation": "fp32",
+      "output": dtype_name(op.dtype),
+      "strides": "positive, explicit runtime element strides; zero stride read-only inputs permitted",
+      "alias": "output storage independent of all inputs",
+      "max_addressed_element": 2147483647,
+      "offsets": "grouped: int32/int64, starts at zero, monotone, ends at m",
+      "swiglu_rounding": "each projection rounded to output dtype before FP32 activation and product",
+      "requires_y": match op.kind {
+        Map(expr) => uses_y(expr)
+        RMSNorm(..) | Matmul | GroupedMatmul(..) => true
+        _ => false
+      },
+    },
+  }
+}
+
+///|
+pub fn process(input : String) -> String {
+  try {
+    let value = @json.parse(input[:], reject_duplicate_keys=true)
+    compile(value).stringify()
+  } catch {
+    Invalid(message) =>
+      (
+        {
+          "schema_version": 1,
+          "ok": false,
+          "error": { "code": "invalid_contract", "message": message },
+        } : Json).stringify()
+    other =>
+      (
+        {
+          "schema_version": 1,
+          "ok": false,
+          "error": { "code": "invalid_json", "message": other.to_string() },
+        } : Json).stringify()
+  }
+}

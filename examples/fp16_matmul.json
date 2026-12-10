@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"fp16_rectangular","kind":"matmul","dtype":"f16","m":31,"n":65,"k":33}

@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"constant_tail_reduce","kind":"row_reduce","dtype":"f32","m":73,"n":65,"expression":{"op":"add","lhs":{"op":"x"},"rhs":{"op":"constant","value":2}}}

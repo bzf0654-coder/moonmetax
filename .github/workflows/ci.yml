@@ -1,0 +1,33 @@
+name: Compiler checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o /tmp/install-moonbit.sh
+          bash /tmp/install-moonbit.sh
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check, test and build
+        run: |
+          moon version --all
+          moon check --target js
+          moon test --target js
+          moon build --target js --release
+          node --test tests/cli.test.mjs
+          python -m unittest discover -s tests -p 'test_*.py'
+          node tools/build_examples.mjs generated/ci
+          python -m compileall -q generated/ci runtime tools

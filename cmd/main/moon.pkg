@@ -1,0 +1,5 @@
+import {
+  "local/moonmetax" @compiler,
+}
+
+pkgtype(kind: "executable")

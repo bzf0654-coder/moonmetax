@@ -1,0 +1,1 @@
+{"schema_version":1,"name":"vector_add","kind":"map","dtype":"f32","m":1,"n":1048576,"expression":{"op":"add","lhs":{"op":"x"},"rhs":{"op":"y"}}}

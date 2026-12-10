@@ -1,0 +1,73 @@
+{
+  "environment": {
+    "torch": "2.10.0+metax3.10.2.6",
+    "maca": "3.10.2.6",
+    "device": "_CudaDeviceProperties(name='MetaX C550', major=8, minor=0, total_memory=15584MB, multi_processor_count=104, uuid=96e93bf6-1356-f380-8ab3-d52aedcacd80, pci_bus_id=43, pci_device_id=0, pci_domain_id=0, L2_cache_size=8MB)"
+  },
+  "results": [
+    {
+      "directory": "generated/r2/add",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 0.0,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "90e6536eaaa2d371b4b780fa45aef5bbea31851a5e1ee8d05a3ac42a94815520"
+    },
+    {
+      "directory": "generated/r2/grouped",
+      "passed": true,
+      "checks": [
+        {
+          "strided": false,
+          "max_abs": 1.9073486328125e-06,
+          "stable_runs": 3
+        },
+        {
+          "strided": true,
+          "max_abs": 1.52587890625e-05,
+          "stable_runs": 3
+        }
+      ],
+      "source_sha256": "2ae34dc7bbe8ffd56065a3a911ea41c5ab4752178ca3611b08944f8c01e66de0"
+    },
+    {
+      "directory": "generated/r2/grouped_persistent",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1185, in synchronize\n    return torch._C._cuda_synchronize()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 103, in run\n    torch.cuda.synchronize()\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1184, in synchronize\n    with torch.cuda.device(device):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 562, in __exit__\n    self.idx = torch.cuda._maybe_exchange_device(self.prev_idx)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    },
+    {
+      "directory": "generated/r2/grouped_swiglu",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 94, in run\n    artifact = Artifact(directory)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/runtime/moonmetax_runtime.py\", line 43, in __init__\n    props = torch.cuda.get_device_properties(torch.cuda.current_device())\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1172, in current_device\n    return torch._C._cuda_getDevice()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    },
+    {
+      "directory": "generated/r2/matmul",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 94, in run\n    artifact = Artifact(directory)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/runtime/moonmetax_runtime.py\", line 43, in __init__\n    props = torch.cuda.get_device_properties(torch.cuda.current_device())\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1172, in current_device\n    return torch._C._cuda_getDevice()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    },
+    {
+      "directory": "generated/r2/mean_square",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 94, in run\n    artifact = Artifact(directory)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/runtime/moonmetax_runtime.py\", line 43, in __init__\n    props = torch.cuda.get_device_properties(torch.cuda.current_device())\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1172, in current_device\n    return torch._C._cuda_getDevice()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    },
+    {
+      "directory": "generated/r2/rmsnorm",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 94, in run\n    artifact = Artifact(directory)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/runtime/moonmetax_runtime.py\", line 43, in __init__\n    props = torch.cuda.get_device_properties(torch.cuda.current_device())\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1172, in current_device\n    return torch._C._cuda_getDevice()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    },
+    {
+      "directory": "generated/r2/transpose",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 156, in main\n    result=run(directory)\n           ^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/tools/device_validate.py\", line 94, in run\n    artifact = Artifact(directory)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/data/moonmetax-20261210/r2/runtime/moonmetax_runtime.py\", line 43, in __init__\n    props = torch.cuda.get_device_properties(torch.cuda.current_device())\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/site-packages/torch/cuda/__init__.py\", line 1172, in current_device\n    return torch._C._cuda_getDevice()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.AcceleratorError: CUDA error: an illegal memory access was encountered\nErrorCode: cudaErrorIllegalAddress\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+    }
+  ]
+}
