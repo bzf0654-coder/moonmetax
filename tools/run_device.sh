@@ -10,7 +10,7 @@ if test -f "$result_dir/exit_code"; then
   echo "Run already completed: $result_dir" >&2
   exit 2
 fi
-exec 9>"${MOONMETAX_DEVICE_LOCK:-/data/moonmetax-20261210/device.lock}"
+exec 9>"${MOONMETAX_DEVICE_LOCK:-$root/.moonmetax-device.lock}"
 flock -n 9 || { echo 'Device runner is already in use' >&2; exit 3; }
 mx-smi > "$result_dir/mx-smi.txt"
 set +e

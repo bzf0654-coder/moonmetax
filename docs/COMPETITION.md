@@ -13,4 +13,16 @@
 
 AI 用于实现草拟、错误定位、测试和文档。代码验收依赖实际 MoonBit 构建、自动测试、独立 CPU 参考及 C550 设备结果。参考项目包括 [NineToothed](https://github.com/InfiniTensor/ninetoothed)、[Triton](https://github.com/triton-lang/triton) 和 [TileLang](https://github.com/tile-ai/tilelang)，相关 API 的运行依赖由用户环境提供。原始内核来自本项目的 MoonBit 生成器，运行记录的来源分别标明。
 
-发布准备状态：本地 Git 工程、Apache-2.0、源码、测试、CI 和说明已提供。公开 GitHub 仓库、Mooncakes 命名空间和实际发布记录需要绑定参赛者账号；本次工作尚未执行远端发布或比赛报名。完整 1,124 项覆盖和项目的持续硬件性能目标仍按报告逐项验收。
+## 初审要求对应关系
+
+| 官网公开要求 | 本项目交付与边界 |
+| --- | --- |
+| 提交参赛信息、公开仓库和项目说明 | [APPLICATION](APPLICATION.md)、[报名文案与真实状态](SUBMISSION.md)；公开推送与报名以实际回执为准 |
+| MoonBit 为主要实现语言 | 语义、合同检查、调度、资源估计、参考和代码生成均在 `.mbt`；Python 执行/诊断脚本的角色在 [架构](ARCHITECTURE.md) 明示，不隐藏语言统计 |
+| README、可运行示例、必要测试 | [一键 CPU 检查与三分钟演示](DEMO.md)、13 示例、MoonBit/CLI/provider 测试与 CI |
+| 开源许可及参考来源 | [Apache-2.0](../LICENSE) 和 [THIRD_PARTY](../THIRD_PARTY.md)；不打包厂商 SDK 或私有算子库 |
+| 可追踪开发和本期实质新增 | 真实 Git 基线、[CHANGELOG](../CHANGELOG.md)、[ROADMAP](ROADMAP.md) 与 [贡献说明](../CONTRIBUTING.md)；不伪造旧提交，后续继续公开开发 |
+| 参赛者理解 AI 辅助代码 | 讲解入口见 [DEMO](DEMO.md)，需掌握合同、调度、首败与基线边界 |
+| 最多三人、加群并用 GitHub ID 作昵称 | 队伍和加群状态由本人确认，见 [SUBMISSION](SUBMISSION.md) |
+
+一页 PDF 是方便评审阅读的附加摘要；当前十二月官网未将固定代码行数、一页 PDF 或 Mooncakes 发布明确列为硬性初审条件。正式章程和官方通知优先。完整 1,124 项覆盖和项目持续硬件性能目标继续逐项验收，不能写作初审已完成的性能承诺。

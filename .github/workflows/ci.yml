@@ -21,13 +21,12 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o /tmp/install-moonbit.sh
           bash /tmp/install-moonbit.sh
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-      - name: Check, test and build
-        run: |
-          moon version --all
-          moon check --target js
-          moon test --target js
-          moon build --target js --release
-          node --test tests/cli.test.mjs
-          python -m unittest discover -s tests -p 'test_*.py'
-          node tools/build_examples.mjs generated/ci
-          python -m compileall -q generated/ci runtime tools
+      - name: Reproduce CPU review
+        run: node tools/verify.mjs --python python
+      - name: Preserve review logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-review
+          path: .moonmetax/review/
+          include-hidden-files: true

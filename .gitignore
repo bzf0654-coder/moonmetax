@@ -9,3 +9,11 @@ generated/
 _device/
 __pycache__/
 *.pyc
+results/
+tmp/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.moonmetax-device.lock

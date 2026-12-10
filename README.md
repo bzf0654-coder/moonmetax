@@ -4,9 +4,19 @@ MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入一份算子语�
 
 当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
 
+[初审项目说明](docs/APPLICATION.md) · [三分钟演示](docs/DEMO.md) · [提交状态](docs/SUBMISSION.md) · [一页摘要](output/pdf/moonmetax-application.pdf)
+
 ## 本地构建
 
 需要 MoonBit 和 Node.js。开发环境验证版本为 MoonBit `0.1.20261104`、Node.js 24。编译器库没有第三方 Mooncakes 依赖。
+
+初审评审可先运行无 GPU 一键检查（还需 Python 3.10+，仅标准库）：
+
+```sh
+node tools/verify.mjs
+```
+
+该命令运行全部 CPU 测试、编译 13 示例并校验产物源码摘要，无需安装 MACA、PyTorch 或 Triton。Python 不在 PATH 时使用 `--python /path/to/python`。详细步骤和预期输出见 [复现演示](docs/DEMO.md)。
 
 ```sh
 moon test --target js
@@ -72,7 +82,7 @@ node tools/build_examples.mjs generated/throughput benchmarks/c550
 python tools/device_benchmark.py generated/throughput --graphs --output results/graph.json
 ```
 
-运行 GPU 任务时用 `tools/run_device.sh` 的独立工作目录和设备锁。时间按 C/X/X/C 保留全部首五和独立首二十样本，图捕获及首次物化另记。事件区间包含潜在入队空隙；带宽和矩阵持续峰值尚待校准时，报告中的硬件利用率为空。Python 基线、原生库、九齿以及 TileLang 的版本和入口各自具名。[冻结性能输入](benchmarks/PROTOCOL.md) · [设备验证记录](docs/VALIDATION.md)
+运行 GPU 任务时用 `bash tools/run_device.sh` 的独立工作目录和设备锁。多工作目录共享同一设备时设置同一个 `MOONMETAX_DEVICE_LOCK`。时间按 C/X/X/C 保留全部首五和独立首二十样本，图捕获及首次物化另记。事件区间包含潜在入队空隙；带宽和矩阵持续峰值尚待校准时，报告中的硬件利用率为空。Python 基线、原生库、九齿以及 TileLang 的版本和入口各自具名。[冻结性能输入](benchmarks/PROTOCOL.md) · [设备验证记录](docs/VALIDATION.md)
 
 本轮 13 个样例通过设备正确性检查，包括连续和隔列跨步、每输入 3 次输出稳定、输入保护、空组、偏移变化、双 stream 与多轮常驻任务。首次 eager 性能中，部分分组和融合算子比本轮逐组 PyTorch 更快，普通单次调用存在回退。大规模 BF16 GEMM 仍落后于同卡原生对照，90% 硬件标尺和 95% 强基线的项目目标尚待完成。1,124 项旧目录的全面复验、mcBLAS Group GEMM 和 TileLang 真机对照列在后续里程碑。
 
@@ -82,4 +92,4 @@ python tools/device_benchmark.py generated/throughput --graphs --output results/
 
 ## 开源和参赛
 
-Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。比赛要求对应的交付与开发取舍记录见 [参赛说明](docs/COMPETITION.md)。本地模块命名为 `local/moonmetax`，发布前需按实际拥有的 Mooncakes 命名空间和公开仓库更新元数据。
+Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。比赛要求对应的交付与开发取舍记录见 [参赛说明](docs/COMPETITION.md)，外部依赖与分发边界见 [来源清单](THIRD_PARTY.md)。本地模块命名为 `local/moonmetax`；GitHub 发布与比赛报名的真实状态单独记录在 [SUBMISSION](docs/SUBMISSION.md)，Mooncakes 发布不在本次已核实的十二月硬性初审条件中。

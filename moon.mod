@@ -15,11 +15,11 @@ version = "0.1.0"
 
 readme = "README.md"
 
-repository = ""
+repository = "https://github.com/bzf0654-coder/moonmetax"
 
 license = "Apache-2.0"
 
-keywords = [ ]
+keywords = [ "compiler", "gpu", "metax", "tensor" ]
 
 preferred_target = "js"
 
