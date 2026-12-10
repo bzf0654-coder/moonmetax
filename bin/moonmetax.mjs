@@ -57,10 +57,34 @@ async function save(artifact, folder) {
   } finally { await rm(temporary, { recursive: true, force: true }); }
 }
 
+const usage = `Usage:
+  node bin/moonmetax.mjs compile SPEC.json [--out ARTIFACT_DIRECTORY]
+  node bin/moonmetax.mjs explain SPEC.json
+  node bin/moonmetax.mjs --help | --version
+
+compile writes kernel.py and manifest.json; the default is a content-addressed cache.
+explain prints contracts and schedules without executing device code.
+GPU correctness remains pending until independently validated.`;
 try {
-  const [command, input, flag, output] = process.argv.slice(2);
-  if (!['compile', 'explain'].includes(command) || !input || (flag && flag !== '--out') || (flag && !output)) {
-    throw new Error('Usage: node bin/moonmetax.mjs compile|explain SPEC.json [--out ARTIFACT_DIRECTORY]');
+  const args = process.argv.slice(2);
+  if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
+    console.log(usage);
+    process.exit(0);
+  }
+  if (args.length === 1 && args[0] === '--version') {
+    const metadata = await readFile(join(root, 'moon.mod'), 'utf8');
+    const version = metadata.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+    if (!version) throw new Error('Module version is missing from moon.mod');
+    console.log(`moonmetax ${version}`);
+    process.exit(0);
+  }
+  const [command, input, flag, output] = args;
+  const valid = input && !input.startsWith('-') && (
+    (command === 'explain' && args.length === 2) ||
+    (command === 'compile' && (args.length === 2 || (args.length === 4 && flag === '--out' && output && !output.startsWith('-'))))
+  );
+  if (!valid) {
+    throw new Error(usage);
   }
   const artifact = await compile(await readFile(input, 'utf8'));
   if (command === 'compile') {
