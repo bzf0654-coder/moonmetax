@@ -43,6 +43,8 @@ node bin/moonmetax.mjs compile examples/mean_square.json --out generated/demo-me
 
 CLI 也提供 `--help` 和 `--version`，不要求先构建设备代码。`--out` 只用于 `compile`；拼错参数、缺失目录和多余参数均返回非零状态及 JSON 错误，不静默忽略。
 
+批量示例工具默认从脚本所在仓库读取 `examples/`，可从其他目录调用。显式输入/输出路径相对调用目录解析；空输入目录会返回错误，避免“零个示例”被当作检查通过。
+
 ## C550 设备复现（单独进行）
 
 需要兼容 MACA 的 PyTorch 和 Triton；本轮实测版本见 [VALIDATION](VALIDATION.md)。编译示例后，先检查设备和空闲状态，再运行：
