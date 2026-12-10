@@ -1,0 +1,30 @@
+name: 编译器或运行器问题
+description: 提供可复现的输入、版本、预期与实际结果
+title: "[Bug] "
+body:
+  - type: textarea
+    id: versions
+    attributes:
+      label: 源码身份与环境
+      description: commit、MoonBit/Node/Python 版本；设备问题另填芯片、MACA、torch、triton 版本。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最小复现与输入合同
+      description: 给出算子 JSON、运行命令、dtype、形状、实际 stride 和 provider 来源。仅提供有权公开的内容。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果
+      description: 原始错误、退出状态或精度差异；保留首次失败，说明独立参考与容差。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 已确认范围
+      description: 是否影响其他输入、是否只在生成或设备执行阶段发生；未知原因保留未知。

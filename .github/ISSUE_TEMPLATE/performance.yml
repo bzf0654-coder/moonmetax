@@ -1,0 +1,28 @@
+name: 性能差距或调度改进
+description: 用同输入、具名基线与实测标尺描述瓶颈
+title: "[Performance] "
+body:
+  - type: textarea
+    id: workload
+    attributes:
+      label: 工作负载与实现身份
+      description: 目标 shape、dtype、布局、分组偏移范围、commit、tile 和完整调用入口。说明基线实现及版本。
+    validations:
+      required: true
+  - type: textarea
+    id: timing
+    attributes:
+      label: 正式配对结果
+      description: 提供同输入 C/X/X/C 的逐次计时或其公开链接；说明首五均值、独立首二十中位数及回退，区分完整调用、Task 与带 profiler 诊断。
+    validations:
+      required: true
+  - type: textarea
+    id: anchors
+    attributes:
+      label: 硬件参照和已验证的归因
+      description: 已有双锚点、功耗/频率状态或必要对照即可；不要求盲采全部 PMU。不可信字段单独注明，不相加流水占比。
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: 改动假设、反证与新增成本
+      description: 预计减少什么工作、如何检验、哪些成本未知；不能以局部诊断代替完整算子收益。

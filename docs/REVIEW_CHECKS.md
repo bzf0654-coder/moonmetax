@@ -19,3 +19,7 @@
 首次推送后从公开 GitHub 重新克隆 `42a88bd9a53994a652f0344e3a4998ed780d9ff5`，在不含本地 `_build`、产物和凭据的副本中运行同一检查，全部通过，工作树保持干净。该提交的 [远端 Ubuntu Actions](https://github.com/bzf0654-coder/moonmetax/actions/runs/48588579168) 也已成功，包括官方 MoonBit 工具链安装、全部 CPU 检查与日志上传。
 
 本次按用户确认仅准备仓库与材料，不提交报名表；CI 成功不代表赛事初审通过。
+
+后续工具检查：CLI 的帮助/版本、额外参数拒绝及无效调用不写产物已验证；从仓库外编译 13 示例通过，空目录被拒绝。JSON Schema 通过 25 份现有输入，4 项非法控制被拒绝。运行器 wheel 在隔离目录构建安装，两个 CPU 适配模块可导入且包内无自动 GPU 依赖。提交包已检查必需文件、缓存排除及每个附件 SHA-256，未提交工作树会被拒绝。
+
+提交 `a3d9112` 的 [双平台 Actions](https://github.com/bzf0654-coder/moonmetax/actions/runs/48590156819) 已成功：Ubuntu、Windows 均完成全部 CPU 检查、schema 校验、运行器安装及日志上传。最终交付的提交次数可直接查 [main 的真实历史](https://github.com/bzf0654-coder/moonmetax/commits/main/)，没有回填日期、空提交或改写已公开的初始历史。

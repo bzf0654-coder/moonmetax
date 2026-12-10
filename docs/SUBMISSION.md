@@ -25,10 +25,11 @@
 | 项目 | 状态 / 证据 |
 | --- | --- |
 | 本地 Git 仓库 | 已建立 `main`，有真实初始提交 |
+| 提交次数 | 本次交付包含 10 次真实提交；通过 `git rev-list --count main` 和公开 commits 页面核对，后续开发继续累计 |
 | README、项目说明、架构与可复现演示 | 已提供 |
 | MoonBit 核心、13 示例、必要测试 | 已提供；当前复核结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
 | Apache-2.0、参考和依赖来源 | 已提供 |
-| CI 配置 | 首次公开提交的远端 CPU CI 已通过，见 [运行记录](https://github.com/bzf0654-coder/moonmetax/actions/runs/48588579168)；后续版本分别核验 |
+| CI 配置 | Ubuntu 与 Windows 的 CPU、schema 和运行器安装检查均已通过，见 [双平台运行记录](https://github.com/bzf0654-coder/moonmetax/actions/runs/48590156819)；后续版本分别核验 |
 | 额外一页 PDF | [项目摘要](../output/pdf/moonmetax-application.pdf)，属于补充材料，不是已核实的十二月硬性要求 |
 | 公开 GitHub 仓库与推送 | 已创建公开仓库，首次推送与干净克隆检查结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
 | 队伍人数 / 队员 GitHub ID | 已确认单人参赛：`bzf0654-coder` |
