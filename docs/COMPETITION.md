@@ -27,7 +27,7 @@ AI 用于实现草拟、错误定位、测试和文档。代码验收依赖实�
 
 2026-12-11 实际打开飞书表单并选择“新项目申报－参与季度评选”后，动态展开了必填“项目申报书”上传项：要求 **Markdown、一页以内、至少三个完整预期使用场景，以及至少 10 个有效 commits**；正文还须包含名称、简介、方向与通用性、核心功能、原创/移植/参考类型，以及相应来源和许可证。PDF 仅是辅助预览，不能代替表单要求的 Markdown。此前仅查看未展开表单得到的“不存在申报书上传项”判断已纠正。
 
-该字段另明确写有“不要使用 AI 编写”。[APPLICATION](APPLICATION.md) 已披露 AI 辅助，满足的是篇幅和内容结构，**不满足这项作者条件**，尚未据此提交或代为同意承诺书。表单样本见[项目申报书样本](https://bxup9uklfcb.feishu.cn/wiki/Rm3PwCxC7iEwJtkK1xMcYHZkn36)，承诺细则见[参赛诚信承诺书](https://bxup9uklfcb.feishu.cn/wiki/GKDswxuptiJRcxkzPgZcw1J6nAd)。完整 1,124 项覆盖及设备持续性能目标仍未完成。
+该字段另明确写有“不要使用 AI 编写”。本项目参赛记录说明文档由 AI 辅助，**不满足这项作者条件**，尚未据此提交或代为同意承诺书。表单样本见[项目申报书样本](https://bxup9uklfcb.feishu.cn/wiki/Rm3PwCxC7iEwJtkK1xMcYHZkn36)：申报书现按其“基本信息、项目简介、核心功能范围、移植或参考说明”四章节组织，表单八项要求作为内容检查项，不再用作自定章节。承诺细则见[参赛诚信承诺书](https://bxup9uklfcb.feishu.cn/wiki/GKDswxuptiJRcxkzPgZcw1J6nAd)。完整 1,124 项覆盖及设备持续性能目标仍未完成。
 
 ## 提交次数口径
 
