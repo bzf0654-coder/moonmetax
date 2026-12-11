@@ -23,3 +23,5 @@
 后续工具检查：CLI 的帮助/版本、额外参数拒绝及无效调用不写产物已验证；从仓库外编译 13 示例通过，空目录被拒绝。JSON Schema 通过 25 份现有输入，4 项非法控制被拒绝。运行器 wheel 在隔离目录构建安装，两个 CPU 适配模块可导入且包内无自动 GPU 依赖。提交包已检查必需文件、缓存排除及每个附件 SHA-256，未提交工作树会被拒绝。
 
 提交 `a3d9112` 的 [双平台 Actions](https://github.com/bzf0654-coder/moonmetax/actions/runs/48590156819) 已成功：Ubuntu、Windows 均完成全部 CPU 检查、schema 校验、运行器安装及日志上传。最终交付的提交次数可直接查 [main 的真实历史](https://github.com/bzf0654-coder/moonmetax/commits/main/)，没有回填日期、空提交或改写已公开的初始历史。
+
+实际表单动态字段核对后，申报正文已按八项内容改写，含三个“使用者、输入、处理、输出及核验”场景；Markdown 为 1,615 字符，同源 PDF 经页数检查及渲染目检为一页。原完整技术说明另存 `TECHNICAL_BASIS.md`。项目名称、GitHub ID、仓库链接和申报方向已填入浏览器草稿；附件选择未成功，个人资料、承诺书及最终提交均未代办。

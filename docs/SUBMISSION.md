@@ -4,13 +4,15 @@
 
 ## 可直接用于申报的项目文案
 
-**名称**：MoonMetaX：用 MoonBit 实现的沐曦 GPU 算子编译器
+**名称**：MoonMetaX：面向沐曦 GPU 的 MoonBit 算子编译器
 
-**方向**：开发者工具 / 编译器与基础软件
+**方向**：表单选择“新项目申报－参与季度评选”；技术方向为编译器与开发者工具。
 
 **简述**：MoonMetaX 用 MoonBit 实现张量算子的语义、合同检查、资源约束、分块调度和 Triton 代码生成，面向沐曦 C550，兼容通过具名接口接入的已有九齿或 TileLang 内核。当前覆盖表达式、归约、转置、RMSNorm、FP16/BF16 矩阵乘和变长分组融合，提供无 GPU 一键检查、13 个可运行示例及限定环境的设备验证。性能以同卡实测带宽和原生算力为参照，保留回退和首败；当前尚未全面达到硬件持续上限。
 
-**技术说明**：[APPLICATION.md](APPLICATION.md)
+**一页 Markdown 申报书**：[APPLICATION.md](APPLICATION.md)，按实际表单八项内容编排。完整技术证据另见 [TECHNICAL_BASIS](TECHNICAL_BASIS.md)。
+
+**编写方式**：AI 辅助。实际表单要求“不要使用 AI 编写”，本稿不满足这一作者条件；未声称已满足全部初审条件或取得审核结论。
 
 **复现入口**：`node tools/verify.mjs`，见 [DEMO.md](DEMO.md)
 
@@ -25,17 +27,17 @@
 | 项目 | 状态 / 证据 |
 | --- | --- |
 | 本地 Git 仓库 | 已建立 `main`，有真实初始提交 |
-| 提交次数 | 本次交付包含 10 次真实提交；通过 `git rev-list --count main` 和公开 commits 页面核对，后续开发继续累计 |
+| 提交次数 | 已达到至少 10 次真实提交，后续继续累计；表单要求有效 commits，其认定由赛事方审核 |
 | README、项目说明、架构与可复现演示 | 已提供 |
 | MoonBit 核心、13 示例、必要测试 | 已提供；当前复核结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
 | Apache-2.0、参考和依赖来源 | 已提供 |
 | CI 配置 | Ubuntu 与 Windows 的 CPU、schema 和运行器安装检查均已通过，见 [双平台运行记录](https://github.com/bzf0654-coder/moonmetax/actions/runs/48590156819)；后续版本分别核验 |
-| 额外一页 PDF | [项目摘要](../output/pdf/moonmetax-application.pdf)，属于补充材料，不是已核实的十二月硬性要求 |
+| 一页正文 / PDF 预览 | 表单要求 Markdown 上传；[正文](APPLICATION.md) 与 [PDF 预览](../output/pdf/moonmetax-application.pdf) 同源，PDF 不替代 Markdown |
 | 公开 GitHub 仓库与推送 | 已创建公开仓库，首次推送与干净克隆检查结果见 [REVIEW_CHECKS](REVIEW_CHECKS.md) |
 | 队伍人数 / 队员 GitHub ID | 已确认单人参赛：`bzf0654-coder` |
-| 报名表要求的联系人资料 | 待实际表单核对和本人填写，不从 Git 配置猜测 |
+| 报名表要求的个人资料 | 已核对字段；姓名、邮箱、电话、身份证、银行卡和所属分行留待本人填写，不从 Git 配置猜测 |
 | 加赛事群 / 昵称改为 GitHub ID | 待本人完成或确认 |
-| 正式报名回执 | 本人指定本次只完成仓库和申报材料，因此未提交报名表 |
+| 正式报名回执 | 仅填写草稿并整理材料，尚未点击提交或取得回执 |
 | 初审结论 | 主办方审核，尚无通过记录 |
 
 ## 官方入口
@@ -45,7 +47,28 @@
 - [项目申报表](https://bxup9uklfcb.feishu.cn/share/base/form/shrcnWUMlgpbwHaXgzV7HmNhNhg)。
 - [赛事交流群](https://work.weixin.qq.com/gm/5b6b92c8677d0555f3fb6a3f1a081399)，群昵称使用本人 GitHub ID。
 
-本轮通过官网及其源码确认公开要求；飞书章程与报名表未能在文本读取工具打开，未据此推测其隐藏字段、协议或截止时间。若正式章程新增要求，以实际内容补齐。
+2026-12-11 通过浏览器实际核对表单。选择新项目方向后才展开申报书附件字段；此前从未展开页面推断不存在该字段的判断已纠正。正式章程全文及截止日期不作推测，具体以官方通知为准。
+
+## 实际表单逐项核对
+
+| 序号 / 字段 | 内容或待办 |
+| --- | --- |
+| 1 是否参加过 MoonBit 黑客松 | 个人经历未知，未选择 |
+| 2 参赛方向 | 已选“新项目申报－参与季度评选” |
+| 3 姓名 | 本人填写 |
+| 4 GitHub ID | 已填 `bzf0654-coder`，须与 MoonBit365 登录账号一致 |
+| 5 联系邮箱 | 本人填写，表单提示勿用 Gmail 等国外邮箱 |
+| 6 联系电话 | 本人填写，表单建议可添加微信的号码 |
+| 7 身份证号码 | 本人填写 |
+| 8 项目名称 | 已填 MoonMetaX：面向沐曦 GPU 的 MoonBit 算子编译器 |
+| 9 GitHub 仓库链接 | 已填 `https://github.com/bzf0654-coder/moonmetax` |
+| 10 项目申报书 | 一页 Markdown 已完成，八项内容及三个完整场景；AI 辅助方式已披露。附件选择控件未打开，尚未添加到表单 |
+| 11 银行卡账号 | 本人填写，不含空格 |
+| 12 银行卡所属分行 | 本人填写具体分行 |
+| 13 推荐人（选填） | 关系未知，未填写，不虚构推荐人 |
+| 14 参赛诚信承诺书 | 未代为勾选或接受，见 [原文](https://bxup9uklfcb.feishu.cn/wiki/GKDswxuptiJRcxkzPgZcw1J6nAd) |
+| 15 备注（选填） | 留空 |
+| 16 获知渠道（选填） | 个人信息未知，留空 |
 
 ## 导出可核验的提交包
 
