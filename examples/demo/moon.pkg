@@ -1,0 +1,5 @@
+import {
+  "bzf0654-coder/moonmetax" @mx,
+}
+
+pkgtype(kind: "executable")

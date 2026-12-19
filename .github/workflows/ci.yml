@@ -45,7 +45,7 @@ jobs:
       - name: Check public interfaces
         run: |
           moon info
-          git diff --exit-code -- pkg.generated.mbti cmd/main/pkg.generated.mbti
+          git diff --exit-code -- pkg.generated.mbti cmd/main/pkg.generated.mbti examples/demo/pkg.generated.mbti
       - name: Check authoring schema
         run: |
           python -m pip install jsonschema

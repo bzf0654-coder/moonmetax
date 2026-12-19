@@ -44,6 +44,12 @@ try {
   command('check', 'moon', ['check', '--target', 'all']);
   command('moon-tests', 'moon', ['test', '--target', targets]);
   command('release-build', 'moon', ['build', '--target', targets, '--release']);
+  const demo = JSON.parse(command('demo', 'moon', ['run', 'examples/demo', '--target', 'wasm-gc']));
+  assert.deepEqual(demo, {
+    mode:'persistent', active_groups:2, active_tiles:2, task_bound:4, last_group:2,
+    min_bytes:60, matrix_flops:16, cpu_reference:[0.73046875,-0.5390625],
+    generated_dot:true, device_validation:'pending',
+  });
   command('packaged-consumer', process.execPath, ['tools/consumer.mjs', python]);
   command('cli-tests', process.execPath, ['--test', 'tests/cli.test.mjs']);
   command('adapter-tests', python, ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py']);
