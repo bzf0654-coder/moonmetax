@@ -196,3 +196,99 @@ test "malformed offsets fail in both reference execution and dispatch analysis" 
     assert_true(bad_plan && bad_ref)
   }
 }
+
+///|
+test "C500 paired packing declares scratch and keeps provider costs opaque" {
+  let spec : Json = {
+    "device": { "name": "metax-c500" },
+    "kind": "matmul",
+    "m": 129,
+    "k": 47,
+    "n": 73,
+    "implementation": "maca_pack_mm",
+  }
+  let result = @moonmetax.compile(spec)
+  assert_true(
+    result
+    is {
+      "pack": { "workspace_bytes": 18988, "inner_stride": 2, .. },
+      "fallback": "generated_triton",
+      "schedule_scope": "fallback",
+      ..
+    },
+  )
+  assert_true(result.stringify().contains("def pack_pair("))
+  assert_true(
+    @moonmetax.process(spec.stringify(), profile="{}").contains("opaque"),
+  )
+  let empty = @moonmetax.compile({
+    "device": { "name": "metax-c500" },
+    "kind": "matmul",
+    "m": 0,
+    "implementation": "maca_pack_mm",
+  })
+  assert_true(empty is { "pack": { "workspace_bytes": 0, .. }, .. })
+}
+
+///|
+test "transposed loads use complete tiles or masked tails and keep explicit hints" {
+  let result = @moonmetax.compile({
+    "device": { "name": "metax-c500" },
+    "kind": "matmul",
+    "m": 768,
+    "n": 513,
+    "scheduling": "step2",
+  })
+  assert_true(
+    result
+    is {
+      "schedule": { "block_m": 128, "block_n": 128, "num_warps": 8, .. },
+      ..
+    },
+  )
+  assert_true(result.stringify().contains("elif SA1 == 2 and SB1 == 2"))
+  assert_false(result.stringify().contains("torch.mm"))
+  let hinted = @moonmetax.compile({
+    "device": { "name": "metax-c500" },
+    "kind": "matmul",
+    "m": 768,
+    "n": 513,
+    "scheduling": "step2",
+    "block_m": 64,
+    "num_warps": 4,
+  })
+  assert_true(
+    hinted is { "schedule": { "block_m": 64, "num_warps": 4, .. }, .. },
+  )
+}
+
+///|
+test "restrict paired pack and step2 to C500 BF16 dense matmul" {
+  let invalid : Array[Json] = [
+    { "kind": "matmul", "implementation": "maca_pack_mm" },
+    { "kind": "matmul", "scheduling": "step2" },
+    {
+      "kind": "matmul",
+      "device": { "name": "metax-c500" },
+      "dtype": "f16",
+      "implementation": "maca_pack_mm",
+    },
+    {
+      "kind": "matmul",
+      "device": { "name": "metax-c500" },
+      "dtype": "f16",
+      "scheduling": "step2",
+    },
+    {
+      "kind": "grouped_matmul",
+      "device": { "name": "metax-c500" },
+      "implementation": "maca_pack_mm",
+    },
+    { "kind": "map", "device": { "name": "metax-c500" }, "scheduling": "step2" },
+  ]
+  for value in invalid {
+    assert_true(
+      @moonmetax.process(value.stringify()).contains("invalid_contract"),
+    )
+  }
+}

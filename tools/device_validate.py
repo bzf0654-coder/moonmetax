@@ -130,6 +130,7 @@ def run(directory):
             "input/guard modified"
         )
         route = artifact.last_route
+        resources = artifact.resources()
         if actual.numel():
             # Use an independently owned, padded output and verify every guard.
             physical_shape = (*actual.shape[:-1], actual.shape[-1] * 2 + 3)
@@ -147,6 +148,30 @@ def run(directory):
                 pass
             else:
                 raise AssertionError("invalid or aliasing output was accepted")
+            if route == "maca_pack_mm":
+                for left, right in [(x.contiguous(), y), (x, y.contiguous())]:
+                    mixed = artifact.launch(left, right)
+                    expected_route = (
+                        "maca_torch_mm"
+                        if left.is_contiguous() and right.is_contiguous()
+                        else "generated_triton"
+                    )
+                    assert artifact.last_route == expected_route
+                    torch.testing.assert_close(mixed.cpu(), expected, atol=atol, rtol=rtol)
+                lhs, rhs, _, _ = make_inputs(artifact, True)
+                replay = artifact.capture(lhs, rhs)
+                assert artifact.last_route == "maca_pack_mm"
+                assert resources["workspace_bytes"] == (x.numel() + y.numel()) * x.element_size()
+                assert resources["pack_binary_sha256"] and resources["binary_sha256"] is None
+                # The captured graph must read both operands again, even when
+                # their addresses are unchanged. Never use its output as oracle.
+                for operand in (lhs, rhs):
+                    operand.neg_()
+                    updated = oracle(artifact, lhs, rhs, offsets)
+                    torch.testing.assert_close(replay().cpu(), updated, atol=atol, rtol=rtol)
+                assert all(torch.equal(a, b) for a, b in zip(stores, originals))
+                record["packed_replay_updates"] = 2
+                record["mixed_stride_checks"] = 2
         if offsets is not None:
             alternate = offsets.clone()
             if len(alternate) > 2:
@@ -182,6 +207,7 @@ def run(directory):
             {
                 "strided": strided,
                 "route": route,
+                "resources": resources,
                 "max_abs": float((actuals[0].float() - expected.float()).abs().max())
                 if actual.numel()
                 else 0.0,
@@ -189,7 +215,7 @@ def run(directory):
             }
         )
     record["passed"] = True
-    record["compiled_resources"] = artifact.resources()
+    record["compiled_resources"] = record["checks"][-1]["resources"]
     return record
 
 

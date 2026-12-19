@@ -33,7 +33,8 @@ pub fn compile(value : Json) -> Json raise CompileError {
   let task_bound = task_limit(op, schedule)
   let kind = string_field(value, "kind", "")
   let implementation = string_field(value, "implementation", "generated_triton")
-  let native = implementation == "maca_torch_mm"
+  let packed = implementation == "maca_pack_mm"
+  let native = implementation == "maca_torch_mm" || packed
   let generated = emit(op, schedule)
   let result : Json = {
     "schema_version": 1,
@@ -59,6 +60,7 @@ pub fn compile(value : Json) -> Json raise CompileError {
     },
     "source": if native {
       generated +
+      (if packed { emit_pack_pair() } else { "" }) +
       "\n\nimport torch\n\ndef native_mm(a, b, out):\n    return torch.mm(a, b, out=out)\n"
     } else {
       generated
@@ -86,6 +88,14 @@ pub fn compile(value : Json) -> Json raise CompileError {
   if native && result is Object(fields) {
     fields["fallback"] = "generated_triton"
     fields["schedule_scope"] = "fallback"
+    if packed {
+      fields["pack"] = {
+        "inner_stride": 2,
+        "block": 1024,
+        "num_warps": 4,
+        "workspace_bytes": work.logical_bytes_min - work.output_bytes,
+      }
+    }
   }
   result
 }

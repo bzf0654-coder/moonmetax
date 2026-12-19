@@ -75,8 +75,13 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
     device.max_block_elements < 128 {
     invalid("invalid target resource limits")
   }
-  if op.scheduling != "static" && op.scheduling != "persistent" {
-    invalid("scheduling must be static or persistent")
+  let step2 = op.scheduling == "step2"
+  if !step2 && op.scheduling != "static" && op.scheduling != "persistent" {
+    invalid("scheduling must be static, step2 or persistent")
+  }
+  if step2 &&
+    (!(op.kind is Matmul) || device.name != "metax-c500" || op.dtype != BF16) {
+    invalid("step2 requires metax-c500 bf16 matmul")
   }
   if op.scheduling == "persistent" && !(op.kind is GroupedMatmul(..)) {
     invalid(
@@ -179,7 +184,9 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
       }
       let large_dense = op.kind is Matmul && op.m >= 512 && op.n >= 512
       let bm = if op.block_m == 0 {
-        if large_dense {
+        if large_dense && step2 {
+          128
+        } else if large_dense {
           64
         } else {
           32
@@ -220,7 +227,9 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
         block_m: bm,
         block_n: bn,
         block_k: bk,
-        warps: if op.num_warps == 0 {
+        warps: if op.num_warps == 0 && large_dense && step2 {
+          8
+        } else if op.num_warps == 0 {
           4
         } else {
           op.num_warps
@@ -228,7 +237,9 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
         stages,
         shared_estimate: shared,
         mode: op.scheduling,
-        reason: if op.kind is Matmul {
+        reason: if step2 {
+          "FP32 dot with transposed loads for two inner strides of 2 and masked tails"
+        } else if op.kind is Matmul {
           "FP32 dot accumulation; checked address span; large dense default 64x128, explicit hints remain available"
         } else {
           "FP32 dot accumulation; device offsets; persistent mode uses independent grid-stride tasks"

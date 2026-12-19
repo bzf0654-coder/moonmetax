@@ -134,11 +134,11 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
   let tag = string_field(value, "kind", "")
   match string_field(value, "implementation", "generated_triton") {
     "generated_triton" => ()
-    "maca_torch_mm" =>
+    "maca_torch_mm" | "maca_pack_mm" =>
       if tag != "matmul" ||
         dtype != BF16 ||
         target_device(value).name != "metax-c500" {
-        invalid("maca_torch_mm requires metax-c500 bf16 matmul")
+        invalid("native implementations require metax-c500 bf16 matmul")
       }
     _ => invalid("unsupported implementation")
   }

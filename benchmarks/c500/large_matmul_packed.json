@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "square_gemm",
+  "kind": "matmul",
+  "dtype": "bf16",
+  "m": 2048, "n": 2048, "k": 2048,
+  "device": {"name": "metax-c500"},
+  "block_m": 128,
+  "num_warps": 8,
+  "implementation": "maca_pack_mm"
+}

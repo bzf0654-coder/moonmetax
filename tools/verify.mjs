@@ -91,7 +91,7 @@ try {
   report.historical_replay = {};
   for (const [suite, expected] of Object.entries({
     eager_timings:12, throughput_timings:6, gemm_tiling_timings:6, index_width_timings:1,
-    c500_timings:11, c500_step2:4,
+    c500_timings:11, c500_step2:4, c500_layout_timings:19,
   })) {
     const audit = JSON.parse(command('replay-' + suite, process.execPath,
       ['bin/moonmetax.mjs','replay','validation/' + suite + '.json']));
@@ -145,6 +145,64 @@ try {
     assert.equal(manifest.implementation, id === 'N1' ? 'maca_torch_mm' : 'generated_triton');
   }
   assert.equal(c500.native.length, 3);
+  const layout = history('c500_layout_timings');
+  const spans = history('c500_layout_tasks');
+  assert.deepEqual(layout.stopped.map(r => r.artifact), ['P3']);
+  assert.equal(spans.checks.length, 6);
+  for (const check of spans.checks) {
+    assert.equal(check.passed, true);
+    assert.deepEqual(check.checks.map(c => [c.strided, c.stable_runs]), [[false,3],[true,3]]);
+    if (check.checks[1].route === 'maca_pack_mm') {
+      assert.equal(check.packed_replay_updates, 2);
+      assert.equal(check.mixed_stride_checks, 2);
+      assert.equal(check.checks[0].route, 'maca_torch_mm');
+      const res = check.checks[1].resources;
+      assert.equal(res.binary_sha256, null);
+      assert.match(res.pack_binary_sha256, /^[a-f0-9]{64}$/);
+    }
+  }
+  for (const [name, prefix, route] of [
+    ['large_matmul_transposed_loads','single','generated_triton'],
+    ['large_matmul_packed','K1','maca_pack_mm'],
+  ]) {
+    const dir = join(builds, name);
+    const m = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+    const check = spans.checks.find(r => r.directory === prefix + '/large_matmul');
+    assert.equal(check.source_sha256, sha(readFileSync(join(dir, 'kernel.py'))));
+    assert.equal(check.checks[1].route, route);
+    if (prefix === 'K1') {
+      assert.equal(m.pack.workspace_bytes, 16 * 1024 * 1024);
+      assert.equal(check.checks[1].resources.workspace_bytes, m.pack.workspace_bytes);
+    }
+    for (const suffix of prefix === 'K1' ? ['-S2','-torch','-eager',''] : ['-S2','-torch']) {
+      const r = layout.results.find(row => row.artifact === prefix + suffix);
+      assert.deepEqual(r.specification, m.specification);
+      assert.equal(r.source_sha256, check.source_sha256);
+      assert.equal(r.layout, 'strided_step2');
+      assert.equal(r.route, route);
+      assert.equal(r.execution_mode, suffix === '-eager' ? 'eager_both' : 'captured_graph_both');
+    }
+  }
+  const widths = { anchor:1, dense:1, single:1, packed:2, torch:3 };
+  assert.deepEqual(spans.records.map(r => r.key), Object.keys(widths));
+  for (const r of spans.records) {
+    const width = widths[r.key];
+    assert.equal(r.calls, 160);
+    assert.equal(r.count, r.calls * width);
+    assert.equal(r.order.length, width);
+    assert.equal(r.streams.length, 1);
+    assert.equal(r.parts_us.length, r.calls);
+    assert.equal(r.span_us.length, r.calls);
+    for (const [i, parts] of r.parts_us.entries()) {
+      assert.equal(parts.length, width);
+      assert(parts.every(t => Number.isFinite(t) && t > 0));
+      assert(Number.isFinite(r.span_us[i]) && r.span_us[i] >= Math.max(...parts));
+    }
+    const sorted = [...r.span_us].sort((a,b) => a-b);
+    assert.equal((sorted[79] + sorted[80]) / 2, r.median);
+    assert.equal(r.tflops, 2 * (r.key === 'anchor' ? 8192 : 2048) ** 3 / r.median / 1e6);
+  }
+  assert.equal(spans.records.find(r => r.key === 'packed').order[0], 'pack_pair');
   for (const record of c500.native) {
     assert.equal(record.passed, true);
     assert.equal(record.source_sha256, dense.find(r => r.artifact === 'N1').source_sha256);
@@ -174,7 +232,10 @@ try {
   report.passed = true;
   console.log(`PASS ${report.artifacts.length} generated artifacts with matching source hashes`);
   console.log('PASS historical C550 contracts and 2500 archived timing samples');
-  console.log('PASS historical C500 contracts, 1500 timing samples and ' + report.c500.task_samples + ' device tasks');
+  report.c500.layout_calls = spans.records.reduce((n,r) => n + r.calls, 0);
+  report.c500.layout_kernels = spans.records.reduce((n,r) => n + r.count, 0);
+  console.log('PASS historical C500 contracts, 3400 timing samples, ' + report.c500.task_samples +
+    ' prior device tasks and ' + report.c500.layout_calls + ' additional device spans');
   console.log('CPU review passed. GPU execution and performance require separate device validation.');
 } catch (error) {
   report.error = error.message;

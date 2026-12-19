@@ -187,7 +187,8 @@ fn decode_points(profile : Json) -> Array[Int32] raise CompileError {
 /// implied. Matrix work counts multiply-adds, excluding nonlinear epilogues.
 pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
   let op = decode_operator(spec)
-  if string_field(spec, "implementation", "generated_triton") == "maca_torch_mm" {
+  if string_field(spec, "implementation", "generated_triton") !=
+    "generated_triton" {
     invalid(
       "library tiling is opaque; select generated_triton to analyze the fallback",
     )

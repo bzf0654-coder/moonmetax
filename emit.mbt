@@ -106,7 +106,7 @@ pub fn emit(op : Operator, schedule : Schedule) -> String {
         "    tl.store(O + r[:, None] * SO0 + c[None, :] * SO1, result, mask)",
       )
     }
-    Matmul => emit_matmul(lines)
+    Matmul => emit_matmul(lines, schedule)
     GroupedMatmul(swiglu~) => emit_grouped(lines, schedule, swiglu)
   }
   lines.push("")
@@ -129,7 +129,7 @@ fn emit_row_prefix(lines : Array[String]) -> Unit {
 }
 
 ///|
-fn emit_matmul(lines : Array[String]) -> Unit {
+fn emit_matmul(lines : Array[String], schedule : Schedule) -> Unit {
   lines.push(
     "def kernel(A, B, O, M: tl.constexpr, N: tl.constexpr, K: tl.constexpr, SA0: tl.constexpr, SA1: tl.constexpr, SB0: tl.constexpr, SB1: tl.constexpr, SO0: tl.constexpr, SO1: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr):",
   )
@@ -139,16 +139,54 @@ fn emit_matmul(lines : Array[String]) -> Unit {
   lines.push("    acc = tl.zeros((BM, BN), tl.float32)")
   lines.push("    for start in range(tl.cdiv(K, BK)):")
   lines.push("        k = start * BK + kk")
+  // In the transposed view adjacent lanes read adjacent logical columns.
+  // The constexpr branch only removes masks when every tile is complete.
+  let indent = if schedule.mode == "step2" {
+    lines.push(
+      "        if (SA1 == 2 and SB1 == 2) and ((M % BM == 0 and K % BK == 0) and N % BN == 0):",
+    )
+    lines.push(
+      "            a = tl.trans(tl.load(A + k[:, None] * SA1 + r[None, :] * SA0))",
+    )
+    lines.push(
+      "            b = tl.trans(tl.load(B + c[:, None] * SB1 + k[None, :] * SB0))",
+    )
+    lines.push("        elif SA1 == 2 and SB1 == 2:")
+    lines.push(
+      "            a = tl.trans(tl.load(A + k[:, None] * SA1 + r[None, :] * SA0, (k[:, None] < K) & (r[None, :] < M), other=0))",
+    )
+    lines.push(
+      "            b = tl.trans(tl.load(B + c[:, None] * SB1 + k[None, :] * SB0, (c[:, None] < N) & (k[None, :] < K), other=0))",
+    )
+    lines.push("        else:")
+    "    "
+  } else {
+    ""
+  }
   lines.push(
+    indent +
     "        a = tl.load(A + r[:, None] * SA0 + k[None, :] * SA1, (r[:, None] < M) & (k[None, :] < K), other=0)",
   )
   lines.push(
+    indent +
     "        b = tl.load(B + k[:, None] * SB0 + c[None, :] * SB1, (k[:, None] < K) & (c[None, :] < N), other=0)",
   )
   lines.push("        acc += tl.dot(a, b)")
   lines.push(
     "    tl.store(O + r[:, None] * SO0 + c[None, :] * SO1, acc, (r[:, None] < M) & (c[None, :] < N))",
   )
+}
+
+///|
+fn emit_pack_pair() -> String {
+  [
+    "", "", "@triton.jit", "def pack_pair(A, B, PA, PB, M: tl.constexpr, N: tl.constexpr, K: tl.constexpr, SA: tl.constexpr, SB: tl.constexpr, BLOCK: tl.constexpr):",
+    "    pid = tl.program_id(0)", "    split = tl.cdiv(M * K, BLOCK)", "    lane = tl.arange(0, BLOCK)",
+    "    if pid < split:", "        i = pid * BLOCK + lane", "        a = tl.load(A + (i // K) * SA + (i % K) * 2, i < M * K, other=0)",
+    "        tl.store(PA + i, a, i < M * K)", "    else:", "        j = (pid - split) * BLOCK + lane",
+    "        b = tl.load(B + (j // N) * SB + (j % N) * 2, j < K * N, other=0)", "        tl.store(PB + j, b, j < K * N)",
+    "",
+  ].join("\n")
 }
 
 ///|

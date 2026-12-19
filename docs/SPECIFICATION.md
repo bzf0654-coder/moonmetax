@@ -11,11 +11,11 @@
 | `expression` | map 必需；row_reduce 默认 x。`x/y/constant/add/mul/square/silu` 递归组合，最大深度 16；行归约不可用 y |
 | `reduction` | row_reduce 支持 sum 或 mean，默认 sum。row_sum 仅允许 sum 且不能指定 expression。尾块先掩码，mean 除实际 n |
 | `eps` | 仅 RMSNorm 支持，范围为最小正 FP32 次正规数到 1，默认 1e-6 |
-| `scheduling` | static 默认；persistent 当前仅用于两种分组矩阵算子 |
+| `scheduling` | 默认 `static`。`persistent` 仅用于两种分组矩阵算子。`step2` 仅用于 C500 BF16 普通矩阵乘，生成双输入隔列的转置加载和通用回退 |
 | `block_m/n/k` | 0 为自动。矩阵/转置使用 16–256 的二次幂；map 仅 n 为 128–8192 的二次幂；行算子仅 m 为 1/2/4/8 |
 | `num_warps/num_stages` | 仅矩阵类支持，0 为自动；warp 为 4/8，stage 为 1–4；仍须满足资源估计 |
 | `device` | 可省略，默认为 `metax-c550`。在 C500 上指定 `{"name":"metax-c500"}`，运行时核对设备型号和 warp 宽度 |
-| `implementation` | 默认 `generated_triton`。仅 C500 的 BF16 普通矩阵乘可选 `maca_torch_mm`，调用与回退条件见 [C500 说明](C500.md) |
+| `implementation` | 默认 `generated_triton`。仅 C500 的 BF16 普通矩阵乘可选 [连续库调用](C500.md) `maca_torch_mm` 或 [双输入整理后调用库](C500_LAYOUT.md) `maca_pack_mm` |
 
 未知扩展字段由当前编译入口忽略，schema 未禁止；拼错合法字段可能使用默认值，作者应核对 `explain` 的实际形状与合同。重复 JSON 键由 MoonBit 原始 JSON 入口拒绝；已被第三方 JSON 解析器合并的重复键不能靠 schema 恢复。
 

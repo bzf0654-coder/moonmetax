@@ -56,7 +56,7 @@ class Artifact:
         implementation = self.manifest["implementation"]
         if implementation != self.spec.get("implementation", "generated_triton"):
             raise ValueError("artifact implementation does not match specification")
-        if implementation == "maca_torch_mm":
+        if implementation in ("maca_torch_mm", "maca_pack_mm"):
             if (
                 expected != "C500"
                 or self.spec.get("device", {}).get("name") != "metax-c500"
@@ -66,7 +66,17 @@ class Artifact:
                 or self.manifest["dtype"] != "bf16"
                 or self.manifest.get("fallback") != "generated_triton"
             ):
-                raise ValueError("maca_torch_mm requires metax-c500 bf16 matmul")
+                raise ValueError(f"{implementation} requires metax-c500 bf16 matmul")
+            if implementation == "maca_pack_mm":
+                shape = self.manifest["shape"]
+                m, n, k = (shape[key] for key in ("m", "n", "k"))
+                if self.manifest.get("pack") != {
+                    "inner_stride": 2,
+                    "block": 1024,
+                    "num_warps": 4,
+                    "workspace_bytes": 2 * (m + n) * k if m else 0,
+                }:
+                    raise ValueError("invalid paired packing contract")
         elif implementation != "generated_triton":
             raise ValueError("unsupported artifact implementation")
         name = "moonmetax_" + self.manifest["cache_key"]
@@ -75,7 +85,8 @@ class Artifact:
         sys.modules[name] = module
         module_spec.loader.exec_module(module)
         self.kernel = module.kernel
-        self.native_mm = module.native_mm if implementation == "maca_torch_mm" else None
+        self.native_mm = module.native_mm if implementation != "generated_triton" else None
+        self.pack_pair = module.pack_pair if implementation == "maca_pack_mm" else None
         self.last_route = None
         self.last_binary = None
 
@@ -179,12 +190,29 @@ class Artifact:
         self.last_binary = None
         if out.numel() == 0:
             return out
-        if self.native_mm is not None and all(
-            t.is_contiguous() and not t.requires_grad for t in (x, y, out)
+        if self.native_mm is not None and out.is_contiguous() and not any(
+            t.requires_grad for t in (x, y, out)
         ):
-            result = self.native_mm(x, y, out)
-            self.last_route = "maca_torch_mm"
-            return result
+            if x.is_contiguous() and y.is_contiguous():
+                result = self.native_mm(x, y, out)
+                self.last_route = "maca_torch_mm"
+                return result
+            if self.pack_pair is not None and x.stride(1) == y.stride(1) == 2:
+                # Both views share one allocation. The gather and GEMM are
+                # ordered on the current stream, including during graph replay.
+                pack = meta["pack"]
+                block = pack["block"]
+                scratch = torch.empty((m + n) * k, dtype=dtype, device=device)
+                a = scratch[: m * k].view(m, k)
+                b = scratch[m * k :].view(k, n)
+                grid = (triton.cdiv(m * k, block) + triton.cdiv(k * n, block),)
+                self.last_binary = self.pack_pair[grid](
+                    x, y, a, b, m, n, k, x.stride(0), y.stride(0), block,
+                    num_warps=pack["num_warps"],
+                )
+                result = self.native_mm(a, b, out)
+                self.last_route = "maca_pack_mm"
+                return result
         kw = {"num_warps": schedule["num_warps"], "num_stages": schedule["num_stages"]}
         bm, bn, bk = (schedule[t] for t in ("block_m", "block_n", "block_k"))
         if kind == "map":
@@ -259,6 +287,18 @@ class Artifact:
         if binary is None:
             return {"device_launch": False}
         payload = binary.asm.get("mcfatbin")
+        if self.last_route == "maca_pack_mm":
+            return {
+                "device_launch": True,
+                "backend": self.last_route,
+                "binary_sha256": None,
+                "pack_binary_sha256": hashlib.sha256(payload).hexdigest()
+                if isinstance(payload, bytes)
+                else None,
+                "workspace_bytes": self.manifest["pack"]["workspace_bytes"],
+                "pack_registers": getattr(binary, "n_regs", None),
+                "pack_spills": getattr(binary, "n_spills", None),
+            }
         return {
             "device_launch": True,
             "registers": getattr(binary, "n_regs", None),

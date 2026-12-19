@@ -10,12 +10,12 @@
     "name": {"type": "string", "default": "operator"},
     "kind": {"enum": ["map", "transpose", "row_sum", "row_reduce", "rmsnorm", "matmul", "grouped_matmul", "grouped_swiglu"]},
     "dtype": {"enum": ["f32", "f16", "bf16"], "default": "bf16"},
-    "implementation": {"enum": ["generated_triton", "maca_torch_mm"], "default": "generated_triton"},
+    "implementation": {"enum": ["generated_triton", "maca_torch_mm", "maca_pack_mm"], "default": "generated_triton"},
     "m": {"$ref": "#/$defs/extent", "default": 1},
     "n": {"$ref": "#/$defs/positiveExtent", "default": 1},
     "k": {"$ref": "#/$defs/positiveExtent", "default": 1},
     "groups": {"$ref": "#/$defs/positiveExtent", "default": 1},
-    "scheduling": {"enum": ["static", "persistent"], "default": "static"},
+    "scheduling": {"enum": ["static", "persistent", "step2"], "default": "static"},
     "expression": {"$ref": "#/$defs/expression"},
     "reduction": {"enum": ["sum", "mean"], "default": "sum"},
     "eps": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.000001},
@@ -28,7 +28,10 @@
   },
   "allOf": [
     {
-      "if": {"required": ["implementation"], "properties": {"implementation": {"const": "maca_torch_mm"}}},
+      "if": {"anyOf": [
+        {"required": ["implementation"], "properties": {"implementation": {"enum": ["maca_torch_mm", "maca_pack_mm"]}}},
+        {"required": ["scheduling"], "properties": {"scheduling": {"const": "step2"}}}
+      ]},
       "then": {
         "required": ["device"],
         "properties": {
