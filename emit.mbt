@@ -1,13 +1,29 @@
 ///|
-fn expr_code(expr : Expr) -> String {
+fn expr_code(expr : Expr, lines : Array[String]) -> String {
   match expr {
     X => "x"
     Y => "y"
     Constant(v) => v.to_string()
-    Add(a, b) => "(\{expr_code(a)} + \{expr_code(b)})"
-    Mul(a, b) => "(\{expr_code(a)} * \{expr_code(b)})"
-    Square(a) => "(\{expr_code(a)} * \{expr_code(a)})"
-    Silu(a) => "(\{expr_code(a)} * tl.sigmoid(\{expr_code(a)}))"
+    Add(a, b) => "(\{expr_code(a,lines)} + \{expr_code(b,lines)})"
+    Mul(a, b) => "(\{expr_code(a,lines)} * \{expr_code(b,lines)})"
+    Square(a) | Silu(a) => {
+      // Materialize composite operands once. A chain of squares should not
+      // duplicate its input expression at each level of the tree.
+      let operand = expr_code(a, lines)
+      let value = match a {
+        X | Y | Constant(_) => operand
+        _ => {
+          let name = "v\{lines.length()}"
+          lines.push("    \{name} = \{operand}")
+          name
+        }
+      }
+      if expr is Square(_) {
+        "(\{value} * \{value})"
+      } else {
+        "(\{value} * tl.sigmoid(\{value}))"
+      }
+    }
   }
 }
 
@@ -40,7 +56,8 @@ pub fn emit(op : Operator, schedule : Schedule) -> String {
           "    y = tl.load(Y + i * SY, i < SIZE, other=0).to(tl.float32)",
         )
       }
-      lines.push("    result = \{expr_code(expr)}")
+      let code = expr_code(expr, lines)
+      lines.push("    result = \{code}")
       lines.push("    tl.store(O + i * SO, result, i < SIZE)")
     }
     Transpose => {
@@ -63,7 +80,14 @@ pub fn emit(op : Operator, schedule : Schedule) -> String {
     }
     RowReduce(expr, mean~) => {
       emit_row_prefix(lines)
-      lines.push("    value = \{expr_code(expr)}")
+      let code = expr_code(expr, lines)
+      if !uses_x(expr) {
+        lines.push(
+          "    value = tl.full((ROWS, WIDTH), 0.0, tl.float32) + \{code}",
+        )
+      } else {
+        lines.push("    value = \{code}")
+      }
       lines.push("    value = tl.where(c[None, :] < N, value, 0.0)")
       lines.push(
         "    result = tl.sum(value, axis=1)" + (if mean { " / N" } else { "" }),

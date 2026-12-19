@@ -1,11 +1,13 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/moonmetax"
+package "bzf0654-coder/moonmetax"
 
 import {
   "moonbitlang/core/json",
 }
 
 // Values
+pub fn analyze(@json.Json, @json.Json) -> @json.Json raise CompileError
+
 pub fn c550() -> Device
 
 pub fn compile(@json.Json) -> @json.Json raise CompileError
@@ -16,9 +18,11 @@ pub fn emit(Operator, Schedule) -> String
 
 pub fn lower_bound_us(Operator, Double, Double) -> Double raise CompileError
 
+pub fn matrix_plan(Operator, Device, Array[Int32], offset_bytes? : Int32) -> MatrixPlan raise CompileError
+
 pub fn plan(Operator, Device) -> Schedule raise CompileError
 
-pub fn process(String) -> String
+pub fn process(String, profile? : String) -> String
 
 pub fn reference(Operator, Array[Double], Array[Double], Array[Int32]) -> Array[Double] raise CompileError
 
@@ -67,6 +71,31 @@ pub(all) enum Kind {
   Matmul
   GroupedMatmul(swiglu~ : Bool)
 }
+
+pub struct MatrixPlan {
+  schedule : Schedule
+  active_groups : Int32
+  active_tiles : Int32
+  task_bound : Int32
+  programs : Int32
+  matrix_flops : Double
+  tiled_flops : Double
+  min_bytes : Double
+  // private fields
+}
+pub fn MatrixPlan::tile(Self, Int32) -> MatrixTile?
+
+#derive(@json.ToJson)
+pub struct MatrixTile {
+  group : Int32
+  first_row : Int32
+  end_row : Int32
+  first_col : Int32
+  end_col : Int32
+  program : Int32
+  iteration : Int32
+}
+pub fn MatrixTile::to_json(Self) -> @json.Json
 
 pub(all) struct Operator {
   name : String

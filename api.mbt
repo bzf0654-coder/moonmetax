@@ -13,20 +13,28 @@ fn schedule_json(s : Schedule) -> Json {
 }
 
 ///|
+fn task_limit(op : Operator, schedule : Schedule) -> Int32 {
+  let rows = ceil_div(op.m, schedule.block_m)
+  let columns = ceil_div(op.n, schedule.block_n)
+  match op.kind {
+    Map(_) => ceil_div(op.m * op.n, schedule.block_n)
+    RowReduce(_, ..) | RMSNorm(..) => rows
+    GroupedMatmul(..) => (rows + op.groups) * columns
+    Matmul | Transpose => rows * columns
+  }
+}
+
+///|
 pub fn compile(value : Json) -> Json raise CompileError {
   let op = decode_operator(value)
-  let device = match field(value, "device") {
-    Some(d) => decode_device(d)
-    None => c550()
-  }
+  let device = target_device(value)
   let schedule = plan(op, device)
   let work = workload(op)
-  let task_bound = (ceil_div(op.m, schedule.block_m) + op.groups) *
-    ceil_div(op.n, schedule.block_n)
+  let task_bound = task_limit(op, schedule)
   let kind = string_field(value, "kind", "")
   {
     "schema_version": 1,
-    "compiler": "moonmetax/0.1.0",
+    "compiler": "moonmetax/0.2.0",
     "ok": true,
     "name": op.name,
     "kind": kind,
@@ -66,10 +74,14 @@ pub fn compile(value : Json) -> Json raise CompileError {
 }
 
 ///|
-pub fn process(input : String) -> String {
+pub fn process(input : String, profile? : String) -> String {
   try {
     let value = @json.parse(input[:], reject_duplicate_keys=true)
-    compile(value).stringify()
+    match profile {
+      Some(raw) =>
+        analyze(value, @json.parse(raw[:], reject_duplicate_keys=true)).stringify()
+      None => compile(value).stringify()
+    }
   } catch {
     Invalid(message) =>
       (

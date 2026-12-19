@@ -13,15 +13,19 @@ function canonical(value) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
   return value;
 }
-async function compile(raw) {
+async function compile(raw, profile) {
   const compiled = join(root, '_build/js/release/build/cmd/main/main.js');
   if (!existsSync(compiled)) throw new Error('Build the compiler first: moon build --target js --release');
-  const child = spawnSync(process.execPath, [join(root, 'tools/compiler_host.mjs'), compiled], {
-    input: raw, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+  const args = [join(root, 'tools/compiler_host.mjs'), compiled];
+  if (profile !== undefined) args.push('--analyze');
+  const child = spawnSync(process.execPath, args, {
+    input: profile === undefined ? raw : JSON.stringify([raw, profile]),
+    encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
   });
   if (child.status !== 0) throw new Error(child.stderr || `compiler exited ${child.status}`);
   const result = JSON.parse(child.stdout);
   if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+  if (profile !== undefined) return result;
   const spec = JSON.parse(raw);
   const compilerHash = digest(await readFile(compiled));
   result.compiler_sha256 = compilerHash;
@@ -35,24 +39,24 @@ async function save(artifact, folder) {
   const destination = resolve(folder);
   const parent = dirname(destination);
   await mkdir(parent, { recursive: true });
-  if (existsSync(destination)) {
+  const { source, ...manifest } = artifact;
+  async function verifyExisting() {
     const previous = JSON.parse(await readFile(join(destination, 'manifest.json'), 'utf8'));
-    if (previous.cache_key !== artifact.cache_key || digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) {
+    if (JSON.stringify(canonical(previous)) !== JSON.stringify(canonical(manifest)) ||
+        digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) {
       throw new Error(`Output already contains a different artifact: ${destination}`);
     }
-    return;
   }
+  if (existsSync(destination)) return verifyExisting();
   const temporary = `${destination}.tmp-${randomUUID()}`;
   await mkdir(temporary);
   try {
-    const { source, ...manifest } = artifact;
     await writeFile(join(temporary, 'kernel.py'), source);
     await writeFile(join(temporary, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     try { await rename(temporary, destination); }
     catch (error) {
       if (!existsSync(destination)) throw error;
-      const concurrent = JSON.parse(await readFile(join(destination, 'manifest.json'), 'utf8'));
-      if (concurrent.cache_key !== artifact.cache_key || digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) throw error;
+      await verifyExisting();
     }
   } finally { await rm(temporary, { recursive: true, force: true }); }
 }
@@ -60,10 +64,12 @@ async function save(artifact, folder) {
 const usage = `Usage:
   node bin/moonmetax.mjs compile SPEC.json [--out ARTIFACT_DIRECTORY]
   node bin/moonmetax.mjs explain SPEC.json
+  node bin/moonmetax.mjs analyze MATRIX.json PROFILE.json
   node bin/moonmetax.mjs --help | --version
 
 compile writes kernel.py and manifest.json; the default is a content-addressed cache.
 explain prints contracts and schedules without executing device code.
+analyze reports logical tiles, padding and an optimistic bound for supplied anchors.
 GPU correctness remains pending until independently validated.`;
 try {
   const args = process.argv.slice(2);
@@ -81,12 +87,14 @@ try {
   const [command, input, flag, output] = args;
   const valid = input && !input.startsWith('-') && (
     (command === 'explain' && args.length === 2) ||
+    (command === 'analyze' && args.length === 3 && !flag.startsWith('-')) ||
     (command === 'compile' && (args.length === 2 || (args.length === 4 && flag === '--out' && output && !output.startsWith('-'))))
   );
   if (!valid) {
     throw new Error(usage);
   }
-  const artifact = await compile(await readFile(input, 'utf8'));
+  const profile = command === 'analyze' ? await readFile(flag, 'utf8') : undefined;
+  const artifact = await compile(await readFile(input, 'utf8'), profile);
   if (command === 'compile') {
     const folder = output || join(root, '.moonmetax', 'cache', artifact.cache_key);
     await save(artifact, folder);

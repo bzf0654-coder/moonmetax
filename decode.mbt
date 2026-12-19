@@ -48,31 +48,60 @@ fn double_field(
 ) -> Double raise CompileError {
   match field(value, key) {
     None => fallback
-    Some(Number(n, ..)) => n
+    Some(Number(n, ..)) if n.is_finite() => n
     _ => {
-      invalid("field '\{key}' must be numeric")
+      invalid("$.\{key} must be a finite number")
       fallback
     }
   }
 }
 
 ///|
-fn decode_expr(value : Json, depth : Int32) -> Expr raise CompileError {
+fn decode_expr(
+  value : Json,
+  depth : Int32,
+  path : String,
+) -> Expr raise CompileError {
   if depth > 16 {
-    invalid("expression depth exceeds 16")
+    invalid("\{path} expression depth exceeds 16")
   }
-  let op = string_field(value, "op", "")
+  let op = match field(value, "op") {
+    Some(String(name)) => name
+    _ => raise Invalid("\{path}.op must be a string")
+  }
   match op {
     "x" => X
     "y" => Y
-    "constant" => Constant(double_field(value, "value", 0.0))
-    "square" =>
-      Square(decode_expr(field(value, "arg").unwrap_or(@json.null), depth + 1))
-    "silu" =>
-      Silu(decode_expr(field(value, "arg").unwrap_or(@json.null), depth + 1))
+    "constant" =>
+      match field(value, "value") {
+        None => Constant(0.0)
+        Some(Number(v, ..)) if v.is_finite() && v.abs() <= 3.4028234663852886e38 =>
+          Constant(v)
+        _ => raise Invalid("\{path}.value must be a finite FP32 number")
+      }
+    "square" | "silu" => {
+      let arg = decode_expr(
+        field(value, "arg").unwrap_or(@json.null),
+        depth + 1,
+        "\{path}.arg",
+      )
+      if op == "square" {
+        Square(arg)
+      } else {
+        Silu(arg)
+      }
+    }
     "add" | "mul" => {
-      let a = decode_expr(field(value, "lhs").unwrap_or(@json.null), depth + 1)
-      let b = decode_expr(field(value, "rhs").unwrap_or(@json.null), depth + 1)
+      let a = decode_expr(
+        field(value, "lhs").unwrap_or(@json.null),
+        depth + 1,
+        "\{path}.lhs",
+      )
+      let b = decode_expr(
+        field(value, "rhs").unwrap_or(@json.null),
+        depth + 1,
+        "\{path}.rhs",
+      )
       if op == "add" {
         Add(a, b)
       } else {
@@ -81,7 +110,7 @@ fn decode_expr(value : Json, depth : Int32) -> Expr raise CompileError {
     }
     _ => {
       invalid(
-        "unsupported expression '\{op}'; supported: x, y, constant, add, mul, square, silu",
+        "\{path}.op unsupported expression '\{op}' (x, y, constant, add, mul, square, silu)",
       )
       X
     }
@@ -102,14 +131,38 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
       F32
     }
   }
-  let kind = match string_field(value, "kind", "") {
+  let tag = string_field(value, "kind", "")
+  if field(value, "expression") is Some(_) &&
+    tag != "map" &&
+    tag != "row_reduce" {
+    invalid("$.expression requires map or row_reduce")
+  }
+  if field(value, "reduction") is Some(_) &&
+    tag != "row_sum" &&
+    tag != "row_reduce" {
+    invalid("$.reduction requires row_sum or row_reduce")
+  }
+  if field(value, "eps") is Some(_) && tag != "rmsnorm" {
+    invalid("$.eps requires rmsnorm")
+  }
+  let kind = match tag {
     "map" =>
-      Map(decode_expr(field(value, "expression").unwrap_or(@json.null), 0))
+      Map(
+        decode_expr(
+          field(value, "expression").unwrap_or(@json.null),
+          0,
+          "$.expression",
+        ),
+      )
     "transpose" => Transpose
     "row_sum" => RowReduce(X, mean=false)
     "row_reduce" =>
       RowReduce(
-        decode_expr(field(value, "expression").unwrap_or({ "op": "x" }), 0),
+        decode_expr(
+          field(value, "expression").unwrap_or({ "op": "x" }),
+          0,
+          "$.expression",
+        ),
         mean=string_field(value, "reduction", "sum") == "mean",
       )
     "rmsnorm" => RMSNorm(eps=double_field(value, "eps", 1.0e-6))
@@ -123,6 +176,9 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
   }
   if kind is RowReduce(_, ..) {
     let reduction = string_field(value, "reduction", "sum")
+    if tag == "row_sum" && reduction != "sum" {
+      invalid("$.reduction must be sum for row_sum, use row_reduce for mean")
+    }
     if reduction != "sum" && reduction != "mean" {
       invalid("reduction must be sum or mean")
     }
@@ -145,6 +201,28 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
 }
 
 ///|
+fn capability(
+  value : Json,
+  key : String,
+  default_value : Bool,
+) -> Bool raise CompileError {
+  match field(value, key) {
+    None => default_value
+    Some(True) => true
+    Some(False) => false
+    _ => raise Invalid("$.device.\{key} must be boolean")
+  }
+}
+
+///|
+fn target_device(value : Json) -> Device raise CompileError {
+  match field(value, "device") {
+    Some(d) => decode_device(d)
+    None => c550()
+  }
+}
+
+///|
 fn decode_device(value : Json) -> Device raise CompileError {
   if !(value is Object(_)) {
     invalid("device must be a capability object")
@@ -160,13 +238,7 @@ fn decode_device(value : Json) -> Device raise CompileError {
       "max_block_elements",
       base.max_block_elements,
     ),
-    matrix_fp16: match field(value, "matrix_fp16") {
-      Some(False) => false
-      _ => true
-    },
-    matrix_bf16: match field(value, "matrix_bf16") {
-      Some(False) => false
-      _ => true
-    },
+    matrix_fp16: capability(value, "matrix_fp16", base.matrix_fp16),
+    matrix_bf16: capability(value, "matrix_bf16", base.matrix_bf16),
   }
 }

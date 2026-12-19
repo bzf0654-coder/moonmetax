@@ -1,5 +1,6 @@
 import {
-  "local/moonmetax" @compiler,
+  "bzf0654-coder/moonmetax" @compiler,
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")

@@ -1,8 +1,10 @@
 ///|
-extern "js" fn input() -> String =
-  #| () => globalThis.__moonmetaxInput || "{}"
-
-///|
 fn main {
-  println(@compiler.process(input()))
+  let args = @env.args()
+  let n = args.length()
+  if n >= 3 && args[n - 3] == "--analyze" {
+    println(@compiler.process(args[n - 2], profile=args[n - 1]))
+  } else {
+    println(@compiler.process(args.last().unwrap_or("")))
+  }
 }

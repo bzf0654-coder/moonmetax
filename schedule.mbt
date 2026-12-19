@@ -16,7 +16,43 @@ fn check_block(value : Int32, name : String) -> Unit raise CompileError {
 }
 
 ///|
+fn check_expr(expr : Expr, depth : Int32) -> Unit raise CompileError {
+  if depth > 16 {
+    invalid("expression depth exceeds 16")
+  }
+  match expr {
+    Add(a, b) | Mul(a, b) => {
+      check_expr(a, depth + 1)
+      check_expr(b, depth + 1)
+    }
+    Square(a) | Silu(a) => check_expr(a, depth + 1)
+    Constant(v) if !v.is_finite() || v.abs() > 3.4028234663852886e38 =>
+      invalid("constant outside finite FP32 range")
+    _ => ()
+  }
+}
+
+///|
 pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
+  for
+    extent in [
+      op.m,
+      op.n,
+      op.k,
+      op.groups,
+      op.block_m,
+      op.block_n,
+      op.block_k,
+      op.num_warps,
+      op.num_stages,
+      device.compute_units,
+      device.shared_bytes,
+      device.max_block_elements,
+    ] {
+    if extent < 0 || extent > 16777216 {
+      invalid("extent or hint outside [0, 16777216]")
+    }
+  }
   if op.n <= 0 || op.k <= 0 {
     invalid("n and k must be positive; m may be zero")
   }
@@ -52,7 +88,8 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
     invalid("warp and pipeline hints currently apply to matrix operations")
   }
   match op.kind {
-    Map(_) => {
+    Map(expr) => {
+      check_expr(expr, 0)
       if op.block_m != 0 || op.block_k != 0 {
         invalid("map accepts block_n only")
       }
@@ -100,6 +137,7 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
       }
     }
     RowReduce(expr, ..) => {
+      check_expr(expr, 0)
       if uses_y(expr) {
         invalid(
           "row_reduce expression supports x and constants; y is undefined",
@@ -108,7 +146,7 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
       row_plan(op, device)
     }
     RMSNorm(eps~) => {
-      if eps <= 0.0 || eps > 1.0 {
+      if !eps.is_finite() || eps < 1.401298464324817e-45 || eps > 1.0 {
         invalid("eps must be in (0, 1]")
       }
       row_plan(op, device)
@@ -123,8 +161,12 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
       check_block(op.block_m, "block_m")
       check_block(op.block_n, "block_n")
       check_block(op.block_k, "block_k")
+      let weight_sets = match op.kind {
+        GroupedMatmul(swiglu~) => op.groups * (if swiglu { 2 } else { 1 })
+        _ => 1
+      }
       if op.m.to_double() * op.k.to_double() > 2147483647.0 ||
-        op.groups.to_double() * op.n.to_double() * op.k.to_double() * 2.0 >
+        weight_sets.to_double() * op.n.to_double() * op.k.to_double() >
         2147483647.0 {
         invalid("matrix input element count exceeds v1 indexing limit")
       }
@@ -155,7 +197,8 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
         op.block_n
       }
       let bk = if op.block_k == 0 { 32 } else { op.block_k }
-      if (ceil_div(op.m, bm).to_double() + op.groups.to_double()) *
+      let extra = if op.kind is GroupedMatmul(..) { op.groups } else { 0 }
+      if (ceil_div(op.m, bm) + extra).to_double() *
         ceil_div(op.n, bn).to_double() >
         2147483647.0 {
         invalid("group task count exceeds v1 scheduler index limit")

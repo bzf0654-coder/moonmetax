@@ -1,0 +1,15 @@
+# Publish the reusable MoonBit module. Device scripts and historical evidence
+# are distributed via the source repository, not as downstream dependencies.
+/*
+!/*.mbt
+!/moon.mod
+!/moon.pkg
+!/pkg.generated.mbti
+!/README.mbt.md
+!/LICENSE
+!/THIRD_PARTY.md
+!/cmd/
+!/cmd/main/
+!/cmd/main/*.mbt
+!/cmd/main/moon.pkg
+!/cmd/main/pkg.generated.mbti

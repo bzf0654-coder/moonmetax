@@ -92,9 +92,8 @@ pub fn lower_bound_us(
   bandwidth_gbs : Double,
   matrix_tflops : Double,
 ) -> Double raise CompileError {
-  if bandwidth_gbs <= 0.0 || matrix_tflops <= 0.0 {
-    invalid("sustained bandwidth and matrix rates must be positive")
-  }
+  let _ = plan(op, c550())
+  check_rates(bandwidth_gbs, matrix_tflops)
   let work = workload(op)
   let transfer = work.logical_bytes_min / (bandwidth_gbs * 1000.0)
   let compute = work.matrix_flops / (matrix_tflops * 1000000.0)
@@ -102,5 +101,12 @@ pub fn lower_bound_us(
     transfer
   } else {
     compute
+  }
+}
+
+///|
+fn check_rates(bw : Double, rate : Double) -> Unit raise CompileError {
+  if !bw.is_finite() || !rate.is_finite() || bw <= 0.0 || rate <= 0.0 {
+    invalid("sustained bandwidth and matrix rates must be finite and positive")
   }
 }

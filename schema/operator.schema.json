@@ -26,6 +26,10 @@
     "device": {"$ref": "#/$defs/device"}
   },
   "allOf": [
+    {"if":{"required":["expression"]},"then":{"properties":{"kind":{"enum":["map","row_reduce"]}}}},
+    {"if":{"required":["eps"]},"then":{"properties":{"kind":{"const":"rmsnorm"}}}},
+    {"if":{"required":["reduction"]},"then":{"properties":{"kind":{"enum":["row_sum","row_reduce"]}}}},
+    {"if":{"properties":{"kind":{"const":"row_sum"}}},"then":{"properties":{"reduction":{"const":"sum"}}}},
     {
       "if": {"properties": {"kind": {"const": "map"}}},
       "then": {"required": ["expression"], "properties": {"block_m": {"const": 0}, "block_k": {"const": 0}, "block_n": {"enum": [0, 128, 256, 512, 1024, 2048, 4096, 8192]}}}
@@ -69,7 +73,7 @@
       "required": ["op"],
       "oneOf": [
         {"properties": {"op": {"enum": ["x", "y"]}}},
-        {"properties": {"op": {"const": "constant"}, "value": {"type": "number", "default": 0}}},
+        {"properties": {"op": {"const": "constant"}, "value": {"type": "number", "minimum": -3.4028234663852886e38, "maximum": 3.4028234663852886e38, "default": 0}}},
         {"required": ["arg"], "properties": {"op": {"enum": ["square", "silu"]}, "arg": {"$ref": "#/$defs/expression"}}},
         {"required": ["lhs", "rhs"], "properties": {"op": {"enum": ["add", "mul"]}, "lhs": {"$ref": "#/$defs/expression"}, "rhs": {"$ref": "#/$defs/expression"}}}
       ]
