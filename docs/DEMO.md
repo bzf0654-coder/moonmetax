@@ -1,4 +1,6 @@
-# 初审复现与演示
+# 验收复现与演示
+
+在公开仓库的 `main` 分支运行 `moon run examples/demo --target wasm-gc` 即可完成第一轮演示。示例只依赖 MoonBit，展示变长分组 SwiGLU 的编译、跳过空组、任务归属和 BF16 数值参考。只想在自己的项目使用库时，直接按 [Mooncakes 用法](../README.mbt.md) 安装。
 
 ## 无 GPU 检查
 
@@ -16,12 +18,13 @@ Windows 若 `python` 不在 PATH，指定已安装解释器：
 node tools/verify.mjs --python 'C:/path/to/python.exe'
 ```
 
-该命令检查格式、MoonBit 类型、13 项语义/代码生成测试、release 构建、3 项 CLI 测试、3 项 Python 适配测试，编译全部 13 个示例并校验产物 SHA，最后做 Python 语法检查。只用 Python 标准库，不会导入 GPU 依赖、连接设备或重跑性能实验。每次使用新产物目录，日志在忽略的 `.moonmetax/review/run-*/` 中。
+该命令执行格式与类型检查，分别在 JS、Wasm 和 Wasm-GC 上运行 28 项 MoonBit 测试及 release 构建。随后检查独立演示、发布包、2 个下游用例、7 项 CLI 和 6 项 Python 测试、13 个示例的 C550 源码及调度参数、4 份计时档案和 Python 语法。无需 GPU 依赖。日志保存在 `.moonmetax/review/run-*/`。Linux CI 另测 native。Windows 本地 native 需要 MSVC 或兼容的编译和链接环境。
 
 预期结尾：
 
 ```text
 PASS 13 generated artifacts with matching source hashes
+PASS historical C550 contracts and 2500 archived timing samples
 CPU review passed. GPU execution and performance require separate device validation.
 ```
 
@@ -37,7 +40,13 @@ CPU review passed. GPU execution and performance require separate device validat
 moon build --target js --release
 node bin/moonmetax.mjs explain examples/mean_square.json
 node bin/moonmetax.mjs compile examples/mean_square.json --out generated/demo-mean-square
+node bin/moonmetax.mjs analyze examples/grouped.json profiles/grouped.json
+node bin/moonmetax.mjs replay validation/eager_timings.json
 ```
+
+分组示例给出 3 个非空组、12 个有效 tile、6 个空槽。任务 11 对应组 3 的行区间 [124,137) 和列区间 [64,73)。计时回放应返回 `measured=12`、`samples=1200`，另有一项空输入。详见 [证据边界](EVIDENCE.md)。
+
+如需独立验证已发布版本，可联网执行 `node tools/consumer.mjs --registry`。脚本在系统临时目录创建独立模块，执行固定版本的 `moon add` 后测试库文档中的两个示例。默认一键检查使用实际打包的 ZIP，因此本地开发时无需先发布。
 
 `explain` 的稳定字段包括 `kind=row_reduce`、`dtype=f32`、`schedule.block_n=128`、`contract.accumulation=fp32`、`contract.requires_y=false`。生成器 SHA 随真实构建变化，不要求复制某个旧 SHA。
 

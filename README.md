@@ -4,25 +4,45 @@ MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入一份算子语�
 
 当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
 
-[初审项目说明](docs/APPLICATION.md) · [三分钟演示](docs/DEMO.md) · [提交状态](docs/SUBMISSION.md) · [一页摘要](output/pdf/moonmetax-application.pdf)
+[验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.2.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) · [双平台 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [初审材料](docs/SUBMISSION.md)
+
+## 快速体验
+
+安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 后，在仓库根目录运行分组 SwiGLU 演示。使用 Wasm-GC 只需 MoonBit，不依赖 Node、Python 或 GPU。
+
+```sh
+git clone https://github.com/bzf0654-coder/moonmetax.git
+cd moonmetax
+moon run examples/demo --target wasm-gc
+```
+
+程序跳过中间空组，输出 `active_groups=2`、`active_tiles=2`、`last_group=2`，CPU 参考值为 `[0.73046875,-0.5390625]`。生成的 Triton 含有矩阵乘，设备状态保持 `pending`。
+
+在自己的 MoonBit 模块内安装库，按 [库用法](README.mbt.md) 添加 `@mx` 导入，即可从 MoonBit 调用编译、参考求值和调度分析。
+
+```sh
+moon add bzf0654-coder/moonmetax@0.2.0
+```
 
 ## 本地构建
 
 需要 MoonBit 和 Node.js。开发环境验证版本为 MoonBit `0.1.20261104`、Node.js 24。编译器库没有第三方 Mooncakes 依赖。
 
-初审评审可先运行无 GPU 一键检查（还需 Python 3.10+，仅标准库）：
+完整的无 GPU 验收检查另需 Python 3.10+，仅使用标准库。
 
 ```sh
 node tools/verify.mjs
 ```
 
-该命令运行全部 CPU 测试、编译 13 示例并校验产物源码摘要，无需安装 MACA、PyTorch 或 Triton。Python 不在 PATH 时使用 `--python /path/to/python`。详细步骤和预期输出见 [复现演示](docs/DEMO.md)。
+该命令测试 JS、Wasm 和 Wasm-GC 三个目标，运行独立下游项目，核对 13 个示例的源码与 C550 调度记录，复算 2,500 次历史计时。Python 不在 PATH 时使用 `--python /path/to/python`。详细步骤和预期输出见 [复现演示](docs/DEMO.md)。
 
 ```sh
 moon test --target js
 moon build --target js --release
 node bin/moonmetax.mjs compile examples/grouped.json --out generated/grouped
 node bin/moonmetax.mjs explain examples/grouped.json
+node bin/moonmetax.mjs analyze examples/grouped.json profiles/grouped.json
+node bin/moonmetax.mjs replay validation/eager_timings.json
 node --test tests/cli.test.mjs
 python -m unittest discover -s tests -p 'test_*.py'
 ```
@@ -30,6 +50,8 @@ python -m unittest discover -s tests -p 'test_*.py'
 产物目录包含 `kernel.py` 和 `manifest.json`。manifest 给出输入合同、分块、估计片上存储、编译器和源码 SHA-256、实际生成类型及待验证状态。并发相同构建通过原子目录发布合并；指定目录已有不同产物时返回错误。GPU 数值验证独立生成报告，编译成功的产物保持 `device_validation=pending`。
 
 manifest 同时给出矩阵运算量、逻辑读写字节范围和输出大小。MoonBit 的 `lower_bound_us` 接受调用者提供的同卡持续带宽与吞吐标尺，计算乐观时间下界。缓存重读、入队、同步和非线性指令的成本另行实测；硬件利用率在取得匹配标尺前保持为空。
+
+`analyze` 根据实际偏移表计算活跃 tile、最小字节和补齐成本，还能按编号查看分组、行列区间和逻辑程序归属。`replay` 分开核验事件区间和同步调用，发现缺样、顺序错误、摘要与逐次计时不符或精度检查失败时返回非零退出码。[输入与计算口径](docs/SPECIFICATION.md)
 
 ## 在 C550 执行
 
@@ -96,4 +118,4 @@ python tools/device_benchmark.py generated/throughput --graphs --output results/
 
 ## 开源和参赛
 
-Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。比赛要求对应的交付与开发取舍记录见 [参赛说明](docs/COMPETITION.md)，外部依赖与分发边界见 [来源清单](THIRD_PARTY.md)。本地模块命名为 `local/moonmetax`；GitHub 发布与比赛报名的真实状态单独记录在 [SUBMISSION](docs/SUBMISSION.md)，Mooncakes 发布不在本次已核实的十二月硬性初审条件中。
+Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。[发布版本](https://github.com/bzf0654-coder/moonmetax/tree/v0.2.0) 对应 Mooncakes 0.2.0。开发取舍、第三方依赖和验收证据分别见 [参赛说明](docs/COMPETITION.md)、[来源清单](THIRD_PARTY.md) 和 [验收清单](docs/ACCEPTANCE.md)。

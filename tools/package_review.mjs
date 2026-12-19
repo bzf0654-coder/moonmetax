@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Export a committed source snapshot; the public repository retains full history.
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -32,18 +32,41 @@ try {
   const zip = join(output, 'moonmetax-source.zip');
   git(['archive', '--format=zip', '--prefix=moonmetax/', '--output', zip, commit]);
   const copies = {
+    'acceptance.md': 'docs/ACCEPTANCE.md',
+    'demo.md': 'docs/DEMO.md',
     'application.md': 'docs/APPLICATION.md',
     'application.pdf': 'output/pdf/moonmetax-application.pdf',
     'submission-status.md': 'docs/SUBMISSION.md',
   };
-  for (const [name, source] of Object.entries(copies)) copyFileSync(join(root, source), join(output, name));
+  const repository = 'https://github.com/bzf0654-coder/moonmetax';
+  for (const [name, source] of Object.entries(copies)) {
+    if (name.startsWith('application.')) {
+      copyFileSync(join(root, source), join(output, name));
+      continue;
+    }
+    // Standalone copies must keep working outside docs/. Pin every relative
+    // link to the reviewed commit, including links to example directories.
+    const text = readFileSync(join(root, source), 'utf8').replace(
+      /\]\((?!https?:|#)([^)]+)\)/g, (_, href) => {
+        const path = new URL(href, 'https://local/' + source);
+        const kind = statSync(join(root, decodeURIComponent(path.pathname))).isDirectory() ? 'tree' : 'blob';
+        return '](' + repository + '/' + kind + '/' + commit + path.pathname + path.hash + ')';
+      });
+    writeFileSync(join(output, name), text);
+  }
   const manifest = {
     schema_version: 1,
-    repository: 'https://github.com/bzf0654-coder/moonmetax',
+    repository,
     commit,
     commit_count: Number(git(['rev-list', '--count', commit])),
-    scope: 'committed source snapshot and application materials; full Git history is in the repository',
-    registration_submitted: false,
+    scope: 'committed source snapshot, review guide and historical draft materials',
+    module: {
+      name: 'bzf0654-coder/moonmetax',
+      version: git(['show', commit + ':moon.mod']).match(/^version\s*=\s*"([^"]+)"/m)[1],
+      url: 'https://mooncakes.io/docs/bzf0654-coder/moonmetax',
+    },
+    registration_submitted: null,
+    organizer_accepted: null,
     device_validation: 'historical results only; packaging does not execute or certify device code',
     files: Object.fromEntries(['moonmetax-source.zip', ...Object.keys(copies)].map(name => [name, { sha256: sha(join(output, name)) }])),
   };

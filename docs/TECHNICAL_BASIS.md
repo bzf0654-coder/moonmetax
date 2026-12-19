@@ -1,6 +1,6 @@
 # MoonMetaX 技术依据与验证边界
 
-此文保留完整技术说明与证据边界；一页申报正文见 [APPLICATION](APPLICATION.md)。项目方向为编译器与基础软件，单人参赛 GitHub：`bzf0654-coder`。[公开仓库](https://github.com/bzf0654-coder/moonmetax)。本次填写申请草稿，尚未提交报名表。
+此文保留技术说明与证据边界。初审历史正文见 [APPLICATION](APPLICATION.md)，当前版本见 [验收对照](ACCEPTANCE.md)。项目方向为编译器与基础软件，参赛者为 `bzf0654-coder`。[公开仓库](https://github.com/bzf0654-coder/moonmetax)
 
 ## 解决的问题与交付边界
 
@@ -25,7 +25,7 @@ Node.js 承担文件、进程和产物发布；Python 承担 MACA 执行、图/s
 
 ## 已完成与当前证据
 
-- CPU：13 项 MoonBit 测试、3 项 Node CLI 测试、3 项 Python 适配测试；13 个示例可编译，带源代码摘要；完整命令见 [DEMO](DEMO.md)。
+- 0.2.0 在 CPU 上通过 28 项 MoonBit 测试、7 项 Node CLI 测试、6 项 Python 适配测试。13 个示例均可编译，带源代码摘要。完整命令见 [DEMO](DEMO.md)。
 - GPU：C550 25% 分片，MACA 3.10.2.6；13 样例通过已记录的精度、稳定性、跨步、保护、空组、偏移变化与双 stream 范围。历史原始计时与失败保留在 `validation/`。
 - 代表性第二轮诊断：连续加法 Task 8.448 µs，有效带宽为本机 copy 参照的 99.5%；等逻辑数据隔列输入为 58.9%。大 GEMM 约 95.73 TFLOP/s，为同态原生持续参照的 39.66%。同 graph 双分支设备 span 获得 1.446× 重叠收益，完整调用基本持平。不同入口与采集方式分别报告，详见 [第二轮报告](PEAK_DISTANCE_C550_R2.md)。
 

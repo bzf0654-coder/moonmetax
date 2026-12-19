@@ -1,0 +1,48 @@
+# MoonMetaX 0.2.0 验收对照
+
+2026-12-19 核对 [赛事官网](https://moonbitlang.github.io/Hackathon2026/) 与 [飞书章程第 5.1 节第三阶段](https://bxup9uklfcb.feishu.cn/wiki/Dx4Bwd6D1i3GfHkajQCcF7SznEd#doxcnhJF38hpDWBd4wNdweX6J5b)。下表提供项目自查证据，正式审核和参赛资格以主办方回执为准。
+
+## 评审入口
+
+```sh
+git clone https://github.com/bzf0654-coder/moonmetax.git
+cd moonmetax
+moon run examples/demo --target wasm-gc
+node tools/verify.mjs
+node tools/consumer.mjs --registry
+```
+
+首个演示只需要 MoonBit，完整检查另需 Node.js 24 与 Python 3.10+。最后一条从 Mooncakes 安装固定版本，需要网络。Windows 机器可在 `verify.mjs` 后加 `--python` 和解释器路径。[详细演示和输出](DEMO.md)
+
+## 九项交付
+
+| 章程检查项 | 可复核证据 |
+| --- | --- |
+| 1. MoonBit 主实现 | [语义](../types.mbt)、[解码](../decode.mbt)、[调度](../schedule.mbt)、[生成](../emit.mbt)、[CPU 参考](../reference.mbt)、[矩阵分析](../matrix.mbt) 和 [计时回放](../timing.mbt) 均为 MoonBit。单独安装库可运行编译和分析，Python 脚本承担 GPU 运行、基线及采集 |
+| 2. 公开 GitHub 及真实历史 | [公开仓库](https://github.com/bzf0654-coder/moonmetax) 与 [提交时间线](https://github.com/bzf0654-coder/moonmetax/commits/main/)。发布提交累计 16 次，本期实质更新列于 [CHANGELOG](../CHANGELOG.md) |
+| 3. 结构和核心功能 | [架构](ARCHITECTURE.md) 与 [合同](SPECIFICATION.md) 覆盖表达式、转置、归约、RMSNorm、普通与分组矩阵乘、分组 SwiGLU、资源限制和已有内核接入 |
+| 4. README 和复现 | [仓库入口](../README.md) 说明用途、安装、构建、示例、产物格式及设备环境。[库说明](../README.mbt.md) 提供可在下游模块运行的代码 |
+| 5. 持续集成 | [工作流](../.github/workflows/ci.yml) 在 Ubuntu 和 Windows 完成 check、release build、test、打包、接口、schema 和适配器验证。[发布提交的 CI](https://github.com/bzf0654-coder/moonmetax/actions/runs/50484779065) 两个平台均通过 |
+| 6. 可运行示例 | [独立 MoonBit 演示](../examples/demo/main.mbt) 在 main 分支直接执行，另有 [13 份输入](../examples)。库文档的两个示例同时从 ZIP 和公开仓库安装验证 |
+| 7. 核心路径测试 | [原有语义](../compiler_wbtest.mbt)、[数值和错误](../numerical_wbtest.mbt)、[调度覆盖](../dispatch_test.mbt)、[时间统计](../timing_test.mbt)、[CLI 与适配器](../tests)。包括拒绝错误合同、尾块、空组、常驻多轮、缓存冲突和损坏计时文件 |
+| 8. Mooncakes 发布 | [bzf0654-coder/moonmetax 0.2.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) 和 [Git 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.2.0)。公开构建成功，已通过独立模块安装和调用 |
+| 9. 开源与第三方来源 | [Apache-2.0](../LICENSE) 和 [第三方使用范围](../THIRD_PARTY.md)。发布包只含 MoonBit 实现、命令入口、接口、测试、说明与许可文件 |
+
+## 发布核验
+
+- 从公开仓库重新克隆 `716f3e234f4f3a4d17975f21468216c3a352b7fe`，本地 Windows 全量 CPU 检查及发布预检通过。发布 ZIP 共 22 个文件，SHA-256 为 `4b34cfe8d2b435a17a9df39cbfa9ab74782f5078fe07270d68c377358a164d67`。重新打包时跨系统换行可能影响 ZIP 摘要。
+- Mooncakes 返回发布成功，时间为北京时间 2026-12-19 20:02:27。通过 `moon view bzf0654-coder/moonmetax` 核对版本。独立项目使用 `moon add bzf0654-coder/moonmetax@0.2.0` 下载，JS、Wasm、Wasm-GC 各通过 2 项文档示例。安装首次受本地 Git 代理失效影响，单次直连重试通过。
+- 28 项 MoonBit 测试在 JS、Wasm、Wasm-GC 各通过一遍。Linux CI 另通过 native 测试。本地 Windows 缺少 MSVC 驱动，未运行 Windows native。CLI 7 项和 Python 6 项通过。
+- 13 份示例的当前内核文本 SHA、输入规格和关键调度参数与历史 C550 最终正确性检查对应。4 份归档共复算 2,500 个调用样本，两个计时指标分别核对。历史 eager 中两个普通矩阵算子的旧内核已单列。[证据和限制](EVIDENCE.md)
+
+## 三个场景的验证范围
+
+1. 算子作者可从 [均方归约](../examples/mean_square.json) 生成带尾块掩码的代码，在下游项目核对 CPU 结果 3 和 6。独立演示展示两次投影舍入与空组跳过。
+2. 算子库维护者可通过 [provider](../runtime/moonmetax_providers.py) 在执行前拒绝不支持的 dtype 或布局。[九齿加法](../validation/ninetoothed_provider.json) 曾在 C550 上执行。TileLang 仅验证适配合同，未验证真机。
+3. 性能工程师可按 [分组输入](../profiles/grouped.json) 检查 12 个有效 tile、6 个无归属槽、940,094 有效 FLOPs 和 53,506 最小字节。再按 [计时回放](DEMO.md) 核对历史首五与独立首二十，保留退化项。
+
+## 仍需区分的结论
+
+本次完成代码、发布与复现检查，未新增 GPU 性能实测。[历史大 GEMM](PEAK_DISTANCE_C550_R2.md) 为同卡 BF16 参照的 39.66%。90% 持续参照、95% 强基线和 1,124 项兼容性复验属于[工程目标](ROADMAP.md)，尚未整体达到。Python 设备工具占仓库较多字节，编译器的独立 MoonBit 实现可由下游测试直接检查。
+
+初审文稿保留当时版本和 AI 辅助说明。原表单对申报书有独立的作者要求，现有草稿不满足该项。当前仓库没有正式验收回执，未据此代填、签署或递交表单。[历史材料状态](SUBMISSION.md)

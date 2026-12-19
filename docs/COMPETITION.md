@@ -1,5 +1,7 @@
 # MoonBit 黑客松交付说明
 
+**2026-12-19 验收更新**　[九项验收对照](ACCEPTANCE.md) 记录 0.2.0 的源码、测试、独立安装和发布证据。[Mooncakes](https://mooncakes.io/docs/bzf0654-coder/moonmetax) 已完成发布。下文保留初审阶段的材料说明。
+
 按 2026-12-10 核对的十二月赛事要求准备：MoonBit 为主要实现语言，公开仓库保留可追踪开发记录，有 README、可运行示例、必要测试、认可的开源许可证和参考来源；参赛者掌握 AI 辅助开发中的目标、路径及质量。报名和验收截止日期以赛事通知为准。[官方规则](https://moonbitlang.github.io/Hackathon2026/)
 
 本项目的核心技术交付是 MoonBit 的语义表示、合同检查、资源检查、分块选择、Triton 代码生成和独立参考。Node.js 提供构建和文件协议，Python 负责 MACA 执行、已有内核适配与同环境测量。

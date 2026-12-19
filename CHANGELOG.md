@@ -1,5 +1,13 @@
 # 更新记录
 
+## 0.2.0 · 2026-12-19
+
+- [发布编译器库](https://mooncakes.io/docs/bzf0654-coder/moonmetax)，可从独立 MoonBit 项目直接调用。两份库用例已通过本地发布 ZIP 和公开安装验证。
+- 补齐分组 SwiGLU 两次投影的低精度舍入、CPU 数值测试、表达式字段诊断与嵌套运算复用。修正非分组任务数和矩阵地址范围估计。
+- 新增 `matrix_plan`、`analyze`、`summarize_legs` 和 `replay`。支持查询有效任务与逻辑归属，核对历史首五及独立首二十。
+- 校验 provider 声明与请求的 dtype、布局，拒绝重复 SSA 定义。图计划保留固定地址对应的输入引用，缓存命中时核对完整 manifest。
+- 双平台 CI 增加下游安装、跨目标、历史 C550 生成合同和计时复算。发布后在 main 增加独立演示与 [九项验收对照](docs/ACCEPTANCE.md)，未修改已发布库内容。
+
 ## 0.1.0 初审准备
 
 - 将现有 MoonBit 算子编译器、Python 执行与 provider 接口、13 个示例和 2026-12-10 C550 验证记录首次纳入 Git。此前工作没有 Git 时间线，不回填历史提交；实际导入时间以 commit 为准。
