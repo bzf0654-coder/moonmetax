@@ -39,6 +39,13 @@ jobs:
           "$env:USERPROFILE/.moon/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Reproduce CPU review
         run: node tools/verify.mjs --python python
+      - name: Native library tests on Linux
+        if: runner.os == 'Linux'
+        run: moon test --target native
+      - name: Check public interfaces
+        run: |
+          moon info
+          git diff --exit-code -- pkg.generated.mbti cmd/main/pkg.generated.mbti
       - name: Check authoring schema
         run: |
           python -m pip install jsonschema

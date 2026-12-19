@@ -1,0 +1,401 @@
+{
+  "add": {
+    "specification": {
+      "schema_version": 1,
+      "name": "vector_add",
+      "kind": "map",
+      "dtype": "f32",
+      "m": 1,
+      "n": 1048576,
+      "expression": {
+        "op": "add",
+        "lhs": {
+          "op": "x"
+        },
+        "rhs": {
+          "op": "y"
+        }
+      }
+    },
+    "shape": {
+      "m": 1,
+      "n": 1048576,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f32",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "90e6536eaaa2d371b4b780fa45aef5bbea31851a5e1ee8d05a3ac42a94815520",
+    "mode": "static",
+    "block_m": 1,
+    "block_n": 512,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  },
+  "constant_reduce": {
+    "specification": {
+      "schema_version": 1,
+      "name": "constant_tail_reduce",
+      "kind": "row_reduce",
+      "dtype": "f32",
+      "m": 73,
+      "n": 65,
+      "expression": {
+        "op": "add",
+        "lhs": {
+          "op": "x"
+        },
+        "rhs": {
+          "op": "constant",
+          "value": 2
+        }
+      }
+    },
+    "shape": {
+      "m": 73,
+      "n": 65,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f32",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "a42eb2b3897eb81292c21364f49059a45e31455fe518507be88bf845bb8f654e",
+    "mode": "static",
+    "block_m": 1,
+    "block_n": 128,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  },
+  "empty_grouped": {
+    "specification": {
+      "schema_version": 1,
+      "name": "empty_grouped",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "m": 0,
+      "n": 17,
+      "k": 16,
+      "groups": 4
+    },
+    "shape": {
+      "m": 0,
+      "n": 17,
+      "k": 16,
+      "groups": 4
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "2ae34dc7bbe8ffd56065a3a911ea41c5ab4752178ca3611b08944f8c01e66de0",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2,
+    "task_bound": 4
+  },
+  "fp16_matmul": {
+    "specification": {
+      "schema_version": 1,
+      "name": "fp16_rectangular",
+      "kind": "matmul",
+      "dtype": "f16",
+      "m": 31,
+      "n": 65,
+      "k": 33
+    },
+    "shape": {
+      "m": 31,
+      "n": 65,
+      "k": 33,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "47a1bc38a42390b5d99f8e8eb5e6c0982db1ac79ca98937c50b81fa2f272d88c",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2
+  },
+  "grouped": {
+    "specification": {
+      "schema_version": 1,
+      "name": "ragged_grouped_gemm",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4,
+      "scheduling": "static"
+    },
+    "shape": {
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "2ae34dc7bbe8ffd56065a3a911ea41c5ab4752178ca3611b08944f8c01e66de0",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2,
+    "task_bound": 18
+  },
+  "grouped_persistent": {
+    "specification": {
+      "schema_version": 1,
+      "name": "persistent_grouped_gemm",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4,
+      "scheduling": "persistent"
+    },
+    "shape": {
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "137c7237f263350f96d071756bf94cc6b458109470795f7b20767b556a936b93",
+    "mode": "persistent",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2,
+    "task_bound": 18
+  },
+  "grouped_swiglu": {
+    "specification": {
+      "schema_version": 1,
+      "name": "grouped_swiglu",
+      "kind": "grouped_swiglu",
+      "dtype": "bf16",
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4,
+      "scheduling": "static"
+    },
+    "shape": {
+      "m": 137,
+      "n": 73,
+      "k": 47,
+      "groups": 4
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "d89955bcd7e817f5ae005826a7c6cae6b425a81b3e6b6614a30241f4bbab01c3",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2,
+    "task_bound": 18
+  },
+  "matmul": {
+    "specification": {
+      "schema_version": 1,
+      "name": "matmul",
+      "kind": "matmul",
+      "dtype": "bf16",
+      "m": 129,
+      "n": 73,
+      "k": 47
+    },
+    "shape": {
+      "m": 129,
+      "n": 73,
+      "k": 47,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "47a1bc38a42390b5d99f8e8eb5e6c0982db1ac79ca98937c50b81fa2f272d88c",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2
+  },
+  "mean_square": {
+    "specification": {
+      "schema_version": 1,
+      "name": "mean_square",
+      "kind": "row_reduce",
+      "dtype": "f32",
+      "m": 259,
+      "n": 73,
+      "reduction": "mean",
+      "expression": {
+        "op": "square",
+        "arg": {
+          "op": "x"
+        }
+      }
+    },
+    "shape": {
+      "m": 259,
+      "n": 73,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f32",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "0932e7c34a9648d8fc307bd169bfd77d892e678642145cf298dd5d952f526d8b",
+    "mode": "static",
+    "block_m": 4,
+    "block_n": 128,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  },
+  "persistent_multiwave": {
+    "specification": {
+      "schema_version": 1,
+      "name": "persistent_multiple_iterations",
+      "kind": "grouped_matmul",
+      "dtype": "bf16",
+      "m": 4097,
+      "n": 73,
+      "k": 47,
+      "groups": 4,
+      "scheduling": "persistent"
+    },
+    "shape": {
+      "m": 4097,
+      "n": 73,
+      "k": 47,
+      "groups": 4
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "137c7237f263350f96d071756bf94cc6b458109470795f7b20767b556a936b93",
+    "mode": "persistent",
+    "block_m": 32,
+    "block_n": 64,
+    "block_k": 32,
+    "num_warps": 4,
+    "num_stages": 2,
+    "task_bound": 266
+  },
+  "rmsnorm": {
+    "specification": {
+      "schema_version": 1,
+      "name": "rmsnorm",
+      "kind": "rmsnorm",
+      "dtype": "bf16",
+      "m": 257,
+      "n": 128,
+      "eps": 0.000001
+    },
+    "shape": {
+      "m": 257,
+      "n": 128,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "bf16",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "0e5ab67bc0a2346a2d98cabdb4e4163f8fa4fc8c1753ad14e57edd02fd4c6211",
+    "mode": "static",
+    "block_m": 4,
+    "block_n": 128,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  },
+  "row_sum": {
+    "specification": {
+      "schema_version": 1,
+      "name": "row_sum",
+      "kind": "row_sum",
+      "dtype": "f32",
+      "m": 73,
+      "n": 65
+    },
+    "shape": {
+      "m": 73,
+      "n": 65,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f32",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "81fd50d4b180d6785985eccb93f1f4d93076e77bceaf17fa6ef25188a4968337",
+    "mode": "static",
+    "block_m": 1,
+    "block_n": 128,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  },
+  "transpose": {
+    "specification": {
+      "schema_version": 1,
+      "name": "strided_transpose",
+      "kind": "transpose",
+      "dtype": "f32",
+      "m": 73,
+      "n": 129
+    },
+    "shape": {
+      "m": 73,
+      "n": 129,
+      "k": 1,
+      "groups": 1
+    },
+    "target": "metax-c550",
+    "dtype": "f32",
+    "warp_size": 64,
+    "compute_units": 104,
+    "source_sha256": "ba2e1281f032c0ff29e781f234f5112e59b1e66fc022a2d733465e28554ee74e",
+    "mode": "static",
+    "block_m": 32,
+    "block_n": 32,
+    "block_k": 0,
+    "num_warps": 4,
+    "num_stages": 1
+  }
+}
