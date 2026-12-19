@@ -10,6 +10,7 @@
     "name": {"type": "string", "default": "operator"},
     "kind": {"enum": ["map", "transpose", "row_sum", "row_reduce", "rmsnorm", "matmul", "grouped_matmul", "grouped_swiglu"]},
     "dtype": {"enum": ["f32", "f16", "bf16"], "default": "bf16"},
+    "implementation": {"enum": ["generated_triton", "maca_torch_mm"], "default": "generated_triton"},
     "m": {"$ref": "#/$defs/extent", "default": 1},
     "n": {"$ref": "#/$defs/positiveExtent", "default": 1},
     "k": {"$ref": "#/$defs/positiveExtent", "default": 1},
@@ -26,6 +27,17 @@
     "device": {"$ref": "#/$defs/device"}
   },
   "allOf": [
+    {
+      "if": {"required": ["implementation"], "properties": {"implementation": {"const": "maca_torch_mm"}}},
+      "then": {
+        "required": ["device"],
+        "properties": {
+          "kind": {"const": "matmul"},
+          "dtype": {"const": "bf16"},
+          "device": {"required": ["name"], "properties": {"name": {"const": "metax-c500"}}}
+        }
+      }
+    },
     {"if":{"required":["expression"]},"then":{"properties":{"kind":{"enum":["map","row_reduce"]}}}},
     {"if":{"required":["eps"]},"then":{"properties":{"kind":{"const":"rmsnorm"}}}},
     {"if":{"required":["reduction"]},"then":{"properties":{"kind":{"enum":["row_sum","row_reduce"]}}}},
@@ -59,7 +71,7 @@
     "device": {
       "type": "object",
       "properties": {
-        "name": {"const": "metax-c550"},
+        "name": {"enum": ["metax-c550", "metax-c500"], "default": "metax-c550"},
         "warp_size": {"const": 64},
         "compute_units": {"$ref": "#/$defs/positiveExtent"},
         "shared_bytes": {"$ref": "#/$defs/extent", "minimum": 1024},

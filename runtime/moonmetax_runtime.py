@@ -45,16 +45,38 @@ class Artifact:
         if not getattr(torch.version, "maca", None):
             raise RuntimeError("this backend requires a MACA PyTorch build")
         props = torch.cuda.get_device_properties(torch.cuda.current_device())
-        if "C550" not in props.name:
+        targets = {"metax-c500": "C500", "metax-c550": "C550"}
+        expected = targets.get(self.manifest.get("target"))
+        if not expected or expected not in props.name.split():
             raise RuntimeError(
-                f"unvalidated target {props.name}; register an explicit backend"
+                f"artifact target {self.manifest.get('target')} does not match {props.name}"
             )
+        if props.warp_size != self.manifest["warp_size"]:
+            raise RuntimeError("hardware warp width differs from the compiled contract")
+        implementation = self.manifest["implementation"]
+        if implementation != self.spec.get("implementation", "generated_triton"):
+            raise ValueError("artifact implementation does not match specification")
+        if implementation == "maca_torch_mm":
+            if (
+                expected != "C500"
+                or self.spec.get("device", {}).get("name") != "metax-c500"
+                or self.spec.get("kind") != "matmul"
+                or self.manifest["kind"] != "matmul"
+                or self.spec.get("dtype", "bf16") != "bf16"
+                or self.manifest["dtype"] != "bf16"
+                or self.manifest.get("fallback") != "generated_triton"
+            ):
+                raise ValueError("maca_torch_mm requires metax-c500 bf16 matmul")
+        elif implementation != "generated_triton":
+            raise ValueError("unsupported artifact implementation")
         name = "moonmetax_" + self.manifest["cache_key"]
         module_spec = importlib.util.spec_from_file_location(name, source)
         module = importlib.util.module_from_spec(module_spec)
         sys.modules[name] = module
         module_spec.loader.exec_module(module)
         self.kernel = module.kernel
+        self.native_mm = module.native_mm if implementation == "maca_torch_mm" else None
+        self.last_route = None
         self.last_binary = None
 
     def _check(self, tensor, shape, dtype, device, label):
@@ -153,8 +175,16 @@ class Artifact:
                 and torch._C._overlaps(inp, out)
             ):
                 raise ValueError("output storage must be independent from inputs")
+        self.last_route = None
+        self.last_binary = None
         if out.numel() == 0:
             return out
+        if self.native_mm is not None and all(
+            t.is_contiguous() and not t.requires_grad for t in (x, y, out)
+        ):
+            result = self.native_mm(x, y, out)
+            self.last_route = "maca_torch_mm"
+            return result
         kw = {"num_warps": schedule["num_warps"], "num_stages": schedule["num_stages"]}
         bm, bn, bk = (schedule[t] for t in ("block_m", "block_n", "block_k"))
         if kind == "map":
@@ -218,10 +248,13 @@ class Artifact:
                 bound,
                 **kw,
             )
+        self.last_route = "generated_triton"
         return out
 
     def resources(self):
         """Return observed compiler metadata after an actual launch."""
+        if self.last_route == "maca_torch_mm":
+            return {"device_launch": True, "backend": self.last_route, "binary_sha256": None}
         binary = self.last_binary
         if binary is None:
             return {"device_launch": False}

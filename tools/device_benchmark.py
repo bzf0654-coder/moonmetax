@@ -135,6 +135,8 @@ def measure(directory, graphs=False, baseline_artifacts=None, strided=False):
         "artifact": directory.name,
         "status": "measured",
         "source_sha256": artifact.manifest["source_sha256"],
+        "implementation": artifact.manifest["implementation"],
+        "route": artifact.last_route,
         "specification": artifact.spec,
         "layout": "strided_step2" if strided else "contiguous",
         "baseline": baseline_name,

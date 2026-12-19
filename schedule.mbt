@@ -59,15 +59,15 @@ pub fn plan(op : Operator, device : Device) -> Schedule raise CompileError {
   if op.groups <= 0 {
     invalid("groups must be positive")
   }
-  if device.name != "metax-c550" {
-    invalid("unknown target; select metax-c550 or implement a new backend")
+  if device.name != "metax-c550" && device.name != "metax-c500" {
+    invalid("unknown target; select metax-c500 or metax-c550")
   }
   if op.m.to_double() * op.n.to_double() > 2147483647.0 {
     invalid("output element count exceeds v1 indexing limit")
   }
   if device.warp_size != 64 {
     invalid(
-      "C550 backend requires warp_size=64; add another backend for this target",
+      "MetaX backend requires warp_size=64; add another backend for this target",
     )
   }
   if device.compute_units < 1 ||

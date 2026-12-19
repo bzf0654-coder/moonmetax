@@ -1,6 +1,8 @@
 # MoonMetaX
 
-MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入一份算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 的 Triton 程序及可解释的调度。Python 执行器在 MACA 当前 stream 上执行生成的设备代码。
+MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入一份算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 或 C500 的 Triton 程序及可解释的调度。Python 执行器在 MACA 当前 stream 上执行设备代码。
+
+当前源码新增 [C500 使用与实测](docs/C500.md)。默认目标保持 C550。C500 支持显式选择 MACA PyTorch 的 BF16 矩阵乘，也提供隔列输入的 8 warp 生成配置。以下 Mooncakes 0.2.0 发布包不含本次更新。
 
 当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
 
@@ -34,7 +36,7 @@ moon add bzf0654-coder/moonmetax@0.2.0
 node tools/verify.mjs
 ```
 
-该命令测试 JS、Wasm 和 Wasm-GC 三个目标，运行独立下游项目，核对 13 个示例的源码与 C550 调度记录，复算 2,500 次历史计时。Python 不在 PATH 时使用 `--python /path/to/python`。详细步骤和预期输出见 [复现演示](docs/DEMO.md)。
+该命令测试 JS、Wasm 和 Wasm-GC 三个目标，运行独立下游项目，核对 13 个示例的两套设备记录，复算 C550 的 2,500 次计时、C500 的 1,500 次计时与 1,320 条设备任务。Python 不在 PATH 时使用 `--python /path/to/python`。详细步骤和预期输出见 [复现演示](docs/DEMO.md)。
 
 ```sh
 moon test --target js

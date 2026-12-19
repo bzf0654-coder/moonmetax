@@ -14,7 +14,8 @@
 | `scheduling` | static 默认；persistent 当前仅用于两种分组矩阵算子 |
 | `block_m/n/k` | 0 为自动。矩阵/转置使用 16–256 的二次幂；map 仅 n 为 128–8192 的二次幂；行算子仅 m 为 1/2/4/8 |
 | `num_warps/num_stages` | 仅矩阵类支持，0 为自动；warp 为 4/8，stage 为 1–4；仍须满足资源估计 |
-| `device` | 可省略，默认本轮 C550 能力描述；对象字段不提供未验证硬件的支持承诺 |
+| `device` | 可省略，默认为 `metax-c550`。在 C500 上指定 `{"name":"metax-c500"}`，运行时核对设备型号和 warp 宽度 |
+| `implementation` | 默认 `generated_triton`。仅 C500 的 BF16 普通矩阵乘可选 `maca_torch_mm`，调用与回退条件见 [C500 说明](C500.md) |
 
 未知扩展字段由当前编译入口忽略，schema 未禁止；拼错合法字段可能使用默认值，作者应核对 `explain` 的实际形状与合同。重复 JSON 键由 MoonBit 原始 JSON 入口拒绝；已被第三方 JSON 解析器合并的重复键不能靠 schema 恢复。
 
@@ -26,7 +27,7 @@ node bin/moonmetax.mjs explain examples/grouped_swiglu.json
 
 ## 变长分组与矩阵成本
 
-`analyze MATRIX.json PROFILE.json` 支持普通 GEMM、分组 GEMM 和分组 SwiGLU。[样例标尺](../profiles/grouped.json) 使用 [C550 实测](PEAK_DISTANCE_C550_R2.md) 的 copy 和 BF16 稳态参照。换设备、功耗状态或 dtype 时应使用对应测量。
+`analyze MATRIX.json PROFILE.json` 支持生成实现的普通 GEMM、分组 GEMM 和分组 SwiGLU。显式库路径的内部调度不可见，分析时会拒绝该配置。分析回退路径需显式选择生成实现。[样例标尺](../profiles/grouped.json) 使用 [C550 实测](PEAK_DISTANCE_C550_R2.md) 的 copy 和 BF16 稳态参照。C500 可用[本次 BF16 标尺](../profiles/c500_bf16.json)。换设备、功耗状态或 dtype 时应使用对应测量。
 
 | 字段 | 含义 |
 | --- | --- |

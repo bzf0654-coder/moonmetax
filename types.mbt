@@ -94,6 +94,12 @@ pub fn c550() -> Device {
 }
 
 ///|
+/// C500 capabilities checked against MACA 3.5 and a full 104 MP device.
+pub fn c500() -> Device {
+  { ..c550(), name: "metax-c500", }
+}
+
+///|
 fn dtype_name(dtype : DType) -> String {
   match dtype {
     F32 => "f32"

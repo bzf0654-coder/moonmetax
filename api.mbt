@@ -32,7 +32,10 @@ pub fn compile(value : Json) -> Json raise CompileError {
   let work = workload(op)
   let task_bound = task_limit(op, schedule)
   let kind = string_field(value, "kind", "")
-  {
+  let implementation = string_field(value, "implementation", "generated_triton")
+  let native = implementation == "maca_torch_mm"
+  let generated = emit(op, schedule)
+  let result : Json = {
     "schema_version": 1,
     "compiler": "moonmetax/0.2.0",
     "ok": true,
@@ -43,7 +46,7 @@ pub fn compile(value : Json) -> Json raise CompileError {
     "target": device.name,
     "warp_size": device.warp_size,
     "compute_units": device.compute_units,
-    "implementation": "generated_triton",
+    "implementation": implementation,
     "device_validation": "pending",
     "schedule": schedule_json(schedule),
     "workload": {
@@ -54,10 +57,19 @@ pub fn compile(value : Json) -> Json raise CompileError {
       "hardware_efficiency": @json.null,
       "note": "logical distinct-data estimate; measured cache, traffic and sustained rates are required for hardware efficiency",
     },
-    "source": emit(op, schedule),
+    "source": if native {
+      generated +
+      "\n\nimport torch\n\ndef native_mm(a, b, out):\n    return torch.mm(a, b, out=out)\n"
+    } else {
+      generated
+    },
     "task_bound": task_bound,
     "contract": {
-      "accumulation": "fp32",
+      "accumulation": if native {
+        "provider_defined"
+      } else {
+        "fp32"
+      },
       "output": dtype_name(op.dtype),
       "strides": "positive, explicit runtime element strides; zero stride read-only inputs permitted",
       "alias": "output storage independent of all inputs",
@@ -71,6 +83,11 @@ pub fn compile(value : Json) -> Json raise CompileError {
       },
     },
   }
+  if native && result is Object(fields) {
+    fields["fallback"] = "generated_triton"
+    fields["schedule_scope"] = "fallback"
+  }
+  result
 }
 
 ///|

@@ -132,6 +132,16 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
     }
   }
   let tag = string_field(value, "kind", "")
+  match string_field(value, "implementation", "generated_triton") {
+    "generated_triton" => ()
+    "maca_torch_mm" =>
+      if tag != "matmul" ||
+        dtype != BF16 ||
+        target_device(value).name != "metax-c500" {
+        invalid("maca_torch_mm requires metax-c500 bf16 matmul")
+      }
+    _ => invalid("unsupported implementation")
+  }
   if field(value, "expression") is Some(_) &&
     tag != "map" &&
     tag != "row_reduce" {
@@ -227,7 +237,11 @@ fn decode_device(value : Json) -> Device raise CompileError {
   if !(value is Object(_)) {
     invalid("device must be a capability object")
   }
-  let base = c550()
+  let base = if string_field(value, "name", "metax-c550") == "metax-c500" {
+    c500()
+  } else {
+    c550()
+  }
   {
     name: string_field(value, "name", base.name),
     warp_size: int_field(value, "warp_size", base.warp_size),

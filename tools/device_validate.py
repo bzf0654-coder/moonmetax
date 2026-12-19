@@ -129,12 +129,14 @@ def run(directory):
         assert all(torch.equal(a, b) for a, b in zip(stores, originals)), (
             "input/guard modified"
         )
+        route = artifact.last_route
         if actual.numel():
             # Use an independently owned, padded output and verify every guard.
             physical_shape = (*actual.shape[:-1], actual.shape[-1] * 2 + 3)
             backing = torch.full(physical_shape, -64.0, dtype=x.dtype, device=x.device)
             output_view = backing[..., 1 : 1 + actual.shape[-1] * 2 : 2]
             guarded = artifact.launch(x, y, offsets, out=output_view)
+            assert artifact.last_route == "generated_triton", "strided out must use generated kernel"
             torch.testing.assert_close(guarded.cpu(), expected, atol=atol, rtol=rtol)
             written = torch.zeros(physical_shape, dtype=torch.bool, device=x.device)
             written[..., 1 : 1 + actual.shape[-1] * 2 : 2] = True
@@ -179,6 +181,7 @@ def run(directory):
         record["checks"].append(
             {
                 "strided": strided,
+                "route": route,
                 "max_abs": float((actuals[0].float() - expected.float()).abs().max())
                 if actual.numel()
                 else 0.0,

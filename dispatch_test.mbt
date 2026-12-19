@@ -1,4 +1,93 @@
 ///|
+test "only explicit C500 BF16 matmul can request native MM" {
+  let spec : Json = {
+    "device": { "name": "metax-c500" },
+    "kind": "matmul",
+    "implementation": "maca_torch_mm",
+    "m": 31,
+    "k": 65,
+    "n": 33,
+  }
+  let native = @moonmetax.compile(spec)
+  assert_true(
+    native
+    is {
+      "implementation": "maca_torch_mm",
+      "fallback": "generated_triton",
+      "schedule_scope": "fallback",
+      ..
+    },
+  )
+  assert_true(native.stringify().contains("torch.mm(a, b, out=out)"))
+  assert_true(
+    @moonmetax.process(spec.stringify(), profile="{}").contains("opaque"),
+  )
+  let default_spec : Json = {
+    "kind": "matmul",
+    "device": { "name": "metax-c500" },
+  }
+  let generated = @moonmetax.compile(default_spec)
+  assert_true(generated is { "implementation": "generated_triton", .. })
+  assert_false(generated.stringify().contains("torch.mm"))
+  let invalid : Array[Json] = [
+    { "kind": "matmul", "implementation": "maca_torch_mm" },
+    { "kind": "matmul", "implementation": "unknown" },
+    {
+      "kind": "matmul",
+      "implementation": "maca_torch_mm",
+      "dtype": "f16",
+      "device": { "name": "metax-c500" },
+    },
+    {
+      "kind": "grouped_matmul",
+      "implementation": "maca_torch_mm",
+      "device": { "name": "metax-c500" },
+    },
+  ]
+  for value in invalid {
+    assert_true(
+      @moonmetax.process(value.stringify()).contains("invalid_contract"),
+    )
+  }
+}
+
+///|
+test "C500 is explicit and does not redirect default C550 artifacts" {
+  let spec : Json = {
+    "kind": "matmul",
+    "m": 2048,
+    "n": 2048,
+    "k": 2048,
+    "device": { "name": "metax-c500" },
+  }
+  let manifest = @moonmetax.compile(spec)
+  assert_true(
+    manifest
+    is {
+      "target": "metax-c500",
+      "warp_size": 64,
+      "compute_units": 104,
+      "device_validation": "pending",
+      ..
+    },
+  )
+  let original = @moonmetax.compile({ "kind": "matmul" })
+  assert_true(original is { "target": "metax-c550", .. })
+  let op = @moonmetax.decode_operator(spec)
+  let p = @moonmetax.matrix_plan(op, @moonmetax.c500(), [])
+  assert_eq(p.matrix_flops, 17179869184.0)
+  let disabled : Json = {
+    "kind": "matmul",
+    "device": { "name": "metax-c500", "matrix_bf16": false },
+  }
+  assert_true(
+    @moonmetax.process(disabled.stringify()).contains("does not support"),
+  )
+  let fake : Json = { "kind": "matmul", "device": { "name": "metax-c5000" } }
+  assert_true(@moonmetax.process(fake.stringify()).contains("unknown target"))
+}
+
+///|
 test "persistent tile ownership is disjoint and complete on irregular shapes" {
   let device = { ..@moonmetax.c550(), compute_units: 3, }
   let spec : Json = {

@@ -8,6 +8,8 @@ import {
 // Values
 pub fn analyze(@json.Json, @json.Json) -> @json.Json raise CompileError
 
+pub fn c500() -> Device
+
 pub fn c550() -> Device
 
 pub fn compile(@json.Json) -> @json.Json raise CompileError
