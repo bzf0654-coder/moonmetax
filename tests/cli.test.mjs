@@ -5,6 +5,25 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 const cli = resolve('bin/moonmetax.mjs');
+test('replay rejects an altered result, missing sample, label swap and lost precision check', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'moonmetax-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const record = JSON.parse(await readFile('validation/eager_timings.json','utf8')).results[0];
+  const file = join(dir,'replay.json');
+  for (const change of [
+    r => r.windows[5].synchronized_call_us.X++,
+    r => r.windows[20].legs[3].samples.pop(),
+    r => r.windows[5].legs[0].label = 'X',
+    r => delete r.precision_after_timing,
+  ]) {
+    const copy = structuredClone(record);
+    change(copy);
+    await writeFile(file,JSON.stringify({results:[copy]}));
+    const result = await run(['replay',file]);
+    assert.equal(result.status,1);
+    assert.match(result.stderr,/invalid_contract/);
+  }
+});
 function run(args) {
   return new Promise((done) => {
     const p = spawn(process.execPath,[cli,...args]);

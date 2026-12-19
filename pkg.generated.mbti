@@ -22,9 +22,13 @@ pub fn matrix_plan(Operator, Device, Array[Int32], offset_bytes? : Int32) -> Mat
 
 pub fn plan(Operator, Device) -> Schedule raise CompileError
 
-pub fn process(String, profile? : String) -> String
+pub fn process(String, profile? : String, replay_timings? : Bool) -> String
 
 pub fn reference(Operator, Array[Double], Array[Double], Array[Int32]) -> Array[Double] raise CompileError
+
+pub fn replay(@json.Json) -> @json.Json raise CompileError
+
+pub fn summarize_legs(Array[Array[Double]]) -> TimingSummary raise CompileError
 
 pub fn workload(Operator) -> Workload
 
@@ -123,6 +127,18 @@ pub(all) struct Schedule {
   mode : String
   reason : String
 }
+
+#derive(@json.ToJson)
+pub struct TimingSummary {
+  baseline_us : Double
+  candidate_us : Double
+  speedup : Double
+  first_c_us : Double
+  first_x_us : Double
+  c_drift_fraction : Double
+  x_drift_fraction : Double
+}
+pub fn TimingSummary::to_json(Self) -> @json.Json
 
 pub(all) struct Workload {
   matrix_flops : Double

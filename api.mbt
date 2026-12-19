@@ -74,9 +74,19 @@ pub fn compile(value : Json) -> Json raise CompileError {
 }
 
 ///|
-pub fn process(input : String, profile? : String) -> String {
+pub fn process(
+  input : String,
+  profile? : String,
+  replay_timings~ : Bool = false,
+) -> String {
   try {
     let value = @json.parse(input[:], reject_duplicate_keys=true)
+    if replay_timings {
+      if profile is Some(_) {
+        invalid("timing replay cannot use an analysis profile")
+      }
+      return replay(value).stringify()
+    }
     match profile {
       Some(raw) =>
         analyze(value, @json.parse(raw[:], reject_duplicate_keys=true)).stringify()
