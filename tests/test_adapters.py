@@ -64,6 +64,35 @@ class Adapters(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "f32 arithmetic"):
             from_ninetoothed(program, m=2, n=3, dtype="bf16")
 
+    def test_duplicate_inputs_do_not_silently_change_a_program(self):
+        x = Value("x", Type())
+        with self.assertRaisesRegex(ValueError, "duplicate SSA definition"):
+            from_ninetoothed(Program((x, x), (x,), (Block(()),)), m=2, n=3, dtype="f32")
+
+    def test_provider_contract_checked_before_factory(self):
+        calls = []
+        contract = dict(source="ninetoothed", dtype=["f32"], layouts=["step2"],
+                        alias="independent", stream="current", workspace="provider_defined")
+        registry = Providers()
+        def factory(spec):
+            calls.append(spec)
+            return lambda x: x
+        for key, value in (("dtype", "f32"), ("layouts", []), ("alias", "in_place"),
+                           ("stream", "default"), ("workspace", "shared")):
+            with self.assertRaises(ValueError):
+                registry.register("bad", {**contract, key: value}, factory)
+        registry.register("nine", contract, factory)
+        for spec in ({"dtype": "bf16"}, {"dtype": "f32"}, {"dtype": "f32", "layout": "other"}):
+            with self.assertRaises(ValueError):
+                registry.prepare("nine", spec)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            registry.prepare("nine", {"dtype": "f32", "layout": "other"}, layout="step2")
+        self.assertEqual(calls, [])
+        request = {"dtype": "f32"}
+        registry.prepare("nine", request, layout="step2")
+        self.assertEqual(calls, [{"dtype": "f32", "layout": "step2"}])
+        self.assertNotIn("layout", request)
+
     def test_existing_kernel_contract_and_ownership(self):
         registry = Providers()
         contract = {

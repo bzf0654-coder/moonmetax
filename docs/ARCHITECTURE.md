@@ -33,8 +33,12 @@ providers.register(
      "stream": "current", "workspace": "per_call"},
     lambda spec: existing_tilelang_factory(spec),
 )
-execute, contract = providers.prepare("my_tilelang_kernel", specification)
+execute, contract = providers.prepare("my_tilelang_kernel", specification, layout="contiguous")
 result = execute(x, weight)
 ```
 
 提供方需检查自己的支持范围。注册记录不会赋予未经验证的 GPU 能力。独立数值测试既对生成核运行，也对接入核运行；覆盖表逐项写明执行来源。
+
+注册时要求独立输出、当前 stream 及明确的工作区策略。准备阶段以 `bf16` 与 `contiguous` 为缺省声明，拒绝冲突的布局及未支持的 dtype 或布局。工厂收到带这两个字段的独立副本。真实张量的 stride、输出别名、并发安全与数值结果仍需由提供方在执行时验证。旧的 f32 算子须显式传入 `{"dtype":"f32"}`。
+
+图捕获返回的执行计划持有输入、权重、偏移和输出的强引用。释放计划前，请勿更换这些张量的存储。CPU 对象存活测试只能验证引用和重放调用次数，实际流行为需在 MACA 上检查。

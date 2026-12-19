@@ -32,7 +32,7 @@ def baseline(artifact, x, y, points):
             value = (
                 x.float()
                 if kind == "row_sum"
-                else expression(artifact.spec["expression"], x.float(), None)
+                else expression(artifact.spec.get("expression", {"op": "x"}), x.float(), None)
             )
             return (
                 value.mean(-1)

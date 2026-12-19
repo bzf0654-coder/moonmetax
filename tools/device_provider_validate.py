@@ -41,7 +41,7 @@ def main():
         "workspace": "provider_defined",
     }
     registry.register("nine_add", contract, lambda _: existing.run)
-    execute, metadata = registry.prepare("nine_add", {"kind": "map"})
+    execute, metadata = registry.prepare("nine_add", {"kind": "map", "dtype": "f32"})
     generator = torch.Generator().manual_seed(20261210)
     x = torch.randn(73, generator=generator).cuda()
     y = torch.randn(73, generator=generator).cuda()

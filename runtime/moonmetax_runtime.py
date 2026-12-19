@@ -251,8 +251,11 @@ class Artifact:
         with torch.cuda.graph(graph):
             self.launch(x, y, offsets, out=output, validate_offsets=False)
 
+        # Captured device pointers do not own the original tensor storage.
+        bindings = (x, y, offsets, output)
+
         def replay():
             graph.replay()
-            return output
+            return bindings[-1]
 
         return replay

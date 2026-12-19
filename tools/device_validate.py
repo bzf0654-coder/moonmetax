@@ -13,25 +13,30 @@ from moonmetax_runtime import DTYPES, Artifact
 
 
 def expression(node, x, y):
+    value = _eval(node, x, y)
+    return value if torch.is_tensor(value) else torch.full_like(x, value)
+
+
+def _eval(node, x, y):
     kind = node["op"]
     if kind == "x":
         return x
     if kind == "y":
         return y
     if kind == "constant":
-        return node["value"]
+        return node.get("value", 0.0)
     if kind == "square":
         return expression(node["arg"], x, y).square()
     if kind == "silu":
         return torch.nn.functional.silu(expression(node["arg"], x, y))
-    left, right = expression(node["lhs"], x, y), expression(node["rhs"], x, y)
+    left, right = _eval(node["lhs"], x, y), _eval(node["rhs"], x, y)
     return left + right if kind == "add" else left * right
 
 
 def make_inputs(artifact, strided):
     s, d = artifact.spec, artifact.manifest["shape"]
     m, n, k, e = (d[t] for t in ("m", "n", "k", "groups"))
-    dtype = DTYPES[s["dtype"]]
+    dtype = DTYPES[artifact.manifest["dtype"]]
     generator = torch.Generator().manual_seed(20261210)
     stores = []
 
@@ -82,7 +87,7 @@ def oracle(artifact, x, y, offsets):
     if kind == "transpose":
         return x.t().to(dtype)
     if kind in ("row_sum", "row_reduce"):
-        values = x if kind == "row_sum" else expression(s["expression"], x, None)
+        values = x if kind == "row_sum" else expression(s.get("expression", {"op": "x"}), x, None)
         return (values.mean(-1) if s.get("reduction") == "mean" else values.sum(-1)).to(
             dtype
         )

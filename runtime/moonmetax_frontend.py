@@ -29,6 +29,8 @@ def from_ninetoothed(program, *, m, n, dtype):
 
     for index, value in enumerate(program.inputs):
         check_type(value, f"inputs[{index}]")
+        if index and value.name == program.inputs[0].name:
+            raise ValueError(f"inputs[{index}]: duplicate SSA definition {value.name}")
     check_type(program.outputs[0], "outputs[0]")
     values = {
         v.name: {"op": "x" if i == 0 else "y"} for i, v in enumerate(program.inputs)
