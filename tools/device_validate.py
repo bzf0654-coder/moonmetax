@@ -108,6 +108,43 @@ def oracle(artifact, x, y, offsets):
     return result
 
 
+def check_packed_dispatch(artifact, x, y, expected):
+    """Exercise launcher reuse with new addresses, alignment, strides and streams."""
+    def stepped(tensor, shift, padding):
+        rows, cols = tensor.shape
+        storage = tensor.new_full((rows, cols * 2 + padding), -17)
+        view = storage[:, shift : shift + cols * 2 : 2]
+        view.copy_(tensor)
+        return view, storage, storage.clone()
+
+    # Change alignment alone, then change only the row stride. The second
+    # launch in each pair reuses the signature but gets new pointer values.
+    count = 0
+    streams = [torch.cuda.Stream(), torch.cuda.Stream()]
+    for shift, padding in ((0, 3), (0, 7), (1, 3)):
+        inputs = []
+        for i in range(2):
+            left = stepped(x if i == 0 else -x, shift, padding)
+            right = stepped(y, shift, padding)
+            inputs.append((left, right))
+        ready = torch.cuda.Event()
+        ready.record()
+        outputs = []
+        for stream, (left, right) in zip(streams, inputs):
+            stream.wait_event(ready)
+            with torch.cuda.stream(stream):
+                outputs.append(artifact.launch(left[0], right[0]))
+                assert artifact.last_route == "maca_pack_mm"
+        torch.cuda.synchronize()
+        for i, (output, pair) in enumerate(zip(outputs, inputs)):
+            target = expected if i == 0 else oracle(artifact, pair[0][0], pair[1][0], None)
+            torch.testing.assert_close(output.cpu(), target, atol=0.02, rtol=0.02)
+            for _, storage, original in pair:
+                assert torch.equal(storage, original), "packed input or guard modified"
+            count += 1
+    return count
+
+
 def run(directory):
     record = {"directory": str(directory), "passed": False, "checks": []}
     artifact = Artifact(directory)
@@ -172,6 +209,9 @@ def run(directory):
                 assert all(torch.equal(a, b) for a, b in zip(stores, originals))
                 record["packed_replay_updates"] = 2
                 record["mixed_stride_checks"] = 2
+                record["packed_dispatch_checks"] = check_packed_dispatch(
+                    artifact, x, y, expected
+                )
         if offsets is not None:
             alternate = offsets.clone()
             if len(alternate) > 2:

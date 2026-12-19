@@ -87,6 +87,7 @@ class Artifact:
         self.kernel = module.kernel
         self.native_mm = module.native_mm if implementation != "generated_triton" else None
         self.pack_pair = module.pack_pair if implementation == "maca_pack_mm" else None
+        self._pack_launcher = None
         self.last_route = None
         self.last_binary = None
 
@@ -99,17 +100,54 @@ class Artifact:
             )
         if tensor.device != device or tensor.device.type != "cuda":
             raise ValueError(f"{label} must be on the current MACA device {device}")
-        if any(s < 0 for s in tensor.stride()):
+        strides = tensor.stride()
+        if min(strides) < 0:
             raise ValueError(f"{label}: negative strides are unsupported")
-        address_span = sum(
-            (size - 1) * stride
-            for size, stride in zip(tensor.shape, tensor.stride())
-            if size > 0
-        )
+        if len(shape) == 2:
+            rows, cols = shape
+            address_span = (rows - 1 if rows else 0) * strides[0] + (
+                cols - 1 if cols else 0
+            ) * strides[1]
+        else:
+            address_span = sum(
+                (size - 1) * stride
+                for size, stride in zip(shape, strides)
+                if size > 0
+            )
         if address_span > 2147483647:
             raise ValueError(
                 f"{label}: addressed span exceeds the signed 32-bit v1 matrix address contract"
             )
+
+    def _packed(self, x, y, out, m, n, k):
+        pack = self.manifest["pack"]
+        block = pack["block"]
+        a = x.new_empty((m, k))
+        b = y.new_empty((k, n))
+        # MACA Triton 3.0 specializes pointers on 16-byte alignment.
+        # Keep one compiled launcher only. It resolves the active
+        # stream per call and never captures tensor addresses.
+        key = (
+            x.device, m, n, k, x.stride(0), y.stride(0), block, pack["num_warps"],
+            x.data_ptr() % 16, y.data_ptr() % 16,
+            a.data_ptr() % 16, b.data_ptr() % 16,
+        )
+        cached = self._pack_launcher
+        if cached is not None and cached[0] == key:
+            _, binary, launch_pack = cached
+            launch_pack(x, y, a, b)
+        else:
+            grid = (triton.cdiv(m * k, block) + triton.cdiv(k * n, block),)
+            binary = self.pack_pair[grid](
+                x, y, a, b, m, n, k, x.stride(0), y.stride(0), block,
+                num_warps=pack["num_warps"],
+            )
+            if triton.__version__ == "3.0.0" and hasattr(binary, "__getitem__"):
+                self._pack_launcher = (key, binary, binary[grid + (1, 1)])
+        self.last_binary = binary
+        result = self.native_mm(a, b, out)
+        self.last_route = "maca_pack_mm"
+        return result
 
     def launch(self, x, y=None, offsets=None, *, out=None, validate_offsets=True):
         """Checked public entry. Set validate_offsets=False only for trusted offsets.
@@ -118,6 +156,23 @@ class Artifact:
         this host transfer. Kernel-only measurement may use prevalidated offsets
         explicitly; reports identify which entry was measured.
         """
+        # Only plain, non-grad inputs and a fresh output qualify. Any
+        # supplied storage still gets all overlap and alias checks below.
+        if (
+            self.pack_pair is not None and out is None and offsets is None
+            and type(x) is torch.Tensor and type(y) is torch.Tensor
+            and not x.requires_grad and not y.requires_grad
+            and x.ndim == y.ndim == 2 and x.stride(1) == y.stride(1) == 2
+        ):
+            shape = self.manifest["shape"]
+            m, n, k = shape["m"], shape["n"], shape["k"]
+            if m and n and k > 1 and n > 1 and m * n <= 2147483648:
+                if x.device.type != "cuda" or x.device.index != torch.cuda.current_device():
+                    raise ValueError("input device must match the active device")
+                self._check(x, (m, k), torch.bfloat16, x.device, "x")
+                self._check(y, (k, n), torch.bfloat16, x.device, "b")
+                result = x.new_empty((m, n))
+                return self._packed(x, y, result, m, n, k)
         spec, meta = self.spec, self.manifest
         dims, schedule = meta["shape"], meta["schedule"]
         m, n, k, groups = (dims[t] for t in ("m", "n", "k", "groups"))
@@ -176,7 +231,7 @@ class Artifact:
         if out is None:
             out = torch.empty(output_shape, dtype=dtype, device=device)
         self._check(out, output_shape, dtype, device, "out")
-        if not _nonoverlapping(out):
+        if not out.is_contiguous() and not _nonoverlapping(out):
             raise ValueError("output strides overlap")
         for inp in (x, y, offsets):
             if (
@@ -198,21 +253,7 @@ class Artifact:
                 self.last_route = "maca_torch_mm"
                 return result
             if self.pack_pair is not None and x.stride(1) == y.stride(1) == 2:
-                # Both views share one allocation. The gather and GEMM are
-                # ordered on the current stream, including during graph replay.
-                pack = meta["pack"]
-                block = pack["block"]
-                scratch = torch.empty((m + n) * k, dtype=dtype, device=device)
-                a = scratch[: m * k].view(m, k)
-                b = scratch[m * k :].view(k, n)
-                grid = (triton.cdiv(m * k, block) + triton.cdiv(k * n, block),)
-                self.last_binary = self.pack_pair[grid](
-                    x, y, a, b, m, n, k, x.stride(0), y.stride(0), block,
-                    num_warps=pack["num_warps"],
-                )
-                result = self.native_mm(a, b, out)
-                self.last_route = "maca_pack_mm"
-                return result
+                return self._packed(x, y, out, m, n, k)
         kw = {"num_warps": schedule["num_warps"], "num_stages": schedule["num_stages"]}
         bm, bn, bk = (schedule[t] for t in ("block_m", "block_n", "block_k"))
         if kind == "map":

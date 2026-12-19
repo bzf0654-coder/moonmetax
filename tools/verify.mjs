@@ -91,7 +91,7 @@ try {
   report.historical_replay = {};
   for (const [suite, expected] of Object.entries({
     eager_timings:12, throughput_timings:6, gemm_tiling_timings:6, index_width_timings:1,
-    c500_timings:11, c500_step2:4, c500_layout_timings:19,
+    c500_timings:11, c500_step2:4, c500_layout_timings:19, c500_optimization_timings:18,
   })) {
     const audit = JSON.parse(command('replay-' + suite, process.execPath,
       ['bin/moonmetax.mjs','replay','validation/' + suite + '.json']));
@@ -203,6 +203,85 @@ try {
     assert.equal(r.tflops, 2 * (r.key === 'anchor' ? 8192 : 2048) ** 3 / r.median / 1e6);
   }
   assert.equal(spans.records.find(r => r.key === 'packed').order[0], 'pack_pair');
+  const optimization = history('c500_optimization_timings');
+  const evidence = history('c500_optimization_tasks');
+  const corrections = history('c500_snapshot_corrections');
+  const rechecks = new Map(corrections.confirmations.map(r => [r.id, r]));
+  assert.equal(rechecks.size, 27);
+  assert.equal(corrections.checks.length, 25);
+  const suites = { c500_timings:dense, c500_step2:step2, c500_layout_timings:layout.results,
+    c500_optimization_timings:optimization.results };
+  for (const item of corrections.checks) {
+    const row = suites[item.suite].find(r => r.artifact === item.artifact);
+    const C = rechecks.get(item.control), X = rechecks.get(item.artifact);
+    assert.equal(row.baseline, `artifact:${C.source}:${C.key}`);
+    assert.equal(row.source_sha256, X.source);
+    assert.equal(row.snapshots.C, C.output);
+    assert.equal(row.snapshots.X, C.output);
+    assert.equal(item.changed_digest, X.output !== row.snapshots.X);
+    for (const [label, check] of [['C',C], ['X',X]]) {
+      assert.equal(check.cpu, 'passed');
+      assert.equal(check.stable_runs, 3);
+      assert.match(check.output, /^[a-f0-9]{64}$/);
+      for (const name of ['x', 'y']) assert.equal(check[name], row.snapshots[name]);
+      for (const name of ['binary_sha256', 'pack_binary_sha256']) {
+        assert.equal(check.resources[name] ?? null, row.compiled[label][name] ?? null);
+      }
+    }
+  }
+  assert.deepEqual(corrections.checks.filter(i => i.changed_digest).map(i => i.artifact),
+    ['N1', 'K1', 'D1f', 'D2f']);
+  assert.deepEqual(optimization.stopped.map(r => r.artifact), ['D1','D2','U5','U6']);
+  assert.equal(evidence.tests.length, 16);
+  assert.equal(evidence.checks.length, 16);
+  for (const record of [...evidence.tests, ...evidence.checks]) {
+    assert.deepEqual(record.checks.map(c => [c.strided,c.stable_runs]), [[false,3],[true,3]]);
+  }
+  assert.ok(evidence.tests.every(r => r.passed));
+  assert.deepEqual(evidence.tests.filter(r => r.checks[1].route === 'maca_pack_mm')
+    .map(r => [r.packed_dispatch_checks, r.packed_replay_updates, r.mixed_stride_checks]),
+    [[6,2,2], [6,2,2]]);
+  assert.equal(evidence.dense.length, 8);
+  assert.equal(evidence.packed.length, 5);
+  for (const r of [...evidence.dense, ...evidence.packed]) {
+    const times = [...(r.task_us ?? r.span_us)].sort((a,b) => a-b);
+    assert.equal(times.length, 160);
+    assert.ok(times.every(v => Number.isFinite(v) && v > 0));
+    const median = (times[79] + times[80]) / 2;
+    assert.equal(r.median_us ?? r.median, median);
+    assert.equal(r.tflops, 2 * 2048 ** 3 / median / 1e6);
+    if (r.parts_us) {
+      assert.equal(r.count, 320);
+      assert.equal(r.streams.length, 1);
+      assert.equal(r.order[0], 'pack_pair');
+      assert.equal(r.parts_us.length, 160);
+      assert.ok(r.parts_us.every((pair,i) => pair.length === 2 &&
+        pair.every(v => v > 0 && v <= r.span_us[i])));
+    }
+  }
+  const packed = rechecks.get('K1');
+  const winner = optimization.results.find(r => r.artifact === 'U6f');
+  assert.equal(winner.baseline_runtime_sha256, packed.runtime);
+  assert.equal(winner.compiled.X.pack_binary_sha256, packed.resources.pack_binary_sha256);
+  assert.equal(winner.runtime_sha256, sha(readFileSync(join(root, 'runtime/moonmetax_runtime.py'))));
+  const wins = [];
+  for (const row of optimization.results) {
+    const passes = [5,20].every(n => {
+      const [a,b,c,d] = row.windows[n].legs.map(leg => {
+        const times = leg.samples.map(s => s.synchronized_call_us).sort((x,y) => x-y);
+        return n === 5 ? times.reduce((sum,t) => sum + t, 0) / 5 : (times[9] + times[10]) / 2;
+      });
+      const C = (a+d)/2, X = (b+c)/2;
+      return C-X > Math.max(Math.abs(a-d),Math.abs(b-c)) && Math.max(b,c) < C;
+    });
+    if (passes) wins.push(row.artifact);
+    if (row.artifact.startsWith('U6f')) {
+      assert.equal(row.runtime_sha256, winner.runtime_sha256);
+      assert.equal(row.source_sha256, packed.source);
+      assert.deepEqual(row.snapshots, {x:packed.x, y:packed.y, C:packed.output, X:packed.output});
+    }
+  }
+  assert.deepEqual(wins, ['U6f','U6f-torch-eager','U6f-torch-graph']);
   for (const record of c500.native) {
     assert.equal(record.passed, true);
     assert.equal(record.source_sha256, dense.find(r => r.artifact === 'N1').source_sha256);
@@ -234,8 +313,9 @@ try {
   console.log('PASS historical C550 contracts and 2500 archived timing samples');
   report.c500.layout_calls = spans.records.reduce((n,r) => n + r.calls, 0);
   report.c500.layout_kernels = spans.records.reduce((n,r) => n + r.count, 0);
-  console.log('PASS historical C500 contracts, 3400 timing samples, ' + report.c500.task_samples +
+  console.log('PASS historical C500 contracts, 5200 timing samples, ' + report.c500.task_samples +
     ' prior device tasks and ' + report.c500.layout_calls + ' additional device spans');
+  console.log('PASS C500 snapshot corrections, 1280 dense tasks and 800 packed spans');
   console.log('CPU review passed. GPU execution and performance require separate device validation.');
 } catch (error) {
   report.error = error.message;

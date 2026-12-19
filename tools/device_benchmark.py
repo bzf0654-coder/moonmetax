@@ -5,6 +5,8 @@ until a profiler or matched sustained roofline calibration supplies a denominato
 """
 
 import argparse
+import hashlib
+import importlib.util
 import json
 import statistics
 import sys
@@ -81,7 +83,36 @@ def leg(call, count):
     return samples, output
 
 
-def measure(directory, graphs=False, baseline_artifacts=None, strided=False):
+def _fingerprints(x, y, offsets, outputs):
+    """Hash logical tensor bytes after both windows, before validation replays."""
+    if outputs["C"].data_ptr() == outputs["X"].data_ptr():
+        raise ValueError("C and X outputs share the same address")
+    tensors = {"x": x, "y": y, "offsets": offsets, **outputs}
+    return {
+        name: hashlib.sha256(
+            tensor.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes()
+        ).hexdigest()
+        for name, tensor in tensors.items()
+        if tensor is not None
+    }
+
+
+def _load_runtime(path):
+    # Use an explicit trusted file, with the same installed provider dependencies.
+    spec = importlib.util.spec_from_file_location("moonmetax_control", path)
+    if spec is None or spec.loader is None:
+        raise ValueError("baseline runtime must be a Python module")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Artifact
+
+
+def measure(
+    directory, graphs=False, baseline_artifacts=None, strided=False,
+    snapshot_hashes=False, baseline_runtime=None,
+):
+    if baseline_runtime is not None and baseline_artifacts is None:
+        raise ValueError("baseline runtime requires baseline artifacts")
     artifact = Artifact(directory)
     x, y, offsets, _ = make_inputs(artifact, strided)
     if x.numel() == 0:
@@ -94,7 +125,8 @@ def measure(directory, graphs=False, baseline_artifacts=None, strided=False):
         "PyTorch equivalent operator; grouped baseline uses prepared host offsets"
     )
     if baseline_artifacts is not None:
-        control = Artifact(baseline_artifacts / directory.name)
+        factory = Artifact if baseline_runtime is None else _load_runtime(baseline_runtime)
+        control = factory(baseline_artifacts / directory.name)
         if (
             control.manifest["shape"] != artifact.manifest["shape"]
             or control.manifest["kind"] != artifact.manifest["kind"]
@@ -148,10 +180,13 @@ def measure(directory, graphs=False, baseline_artifacts=None, strided=False):
         "execution_mode": "captured_graph_both" if graphs else "eager_both",
         "graph_preparation_us": capture_us,
     }
+    outputs = {}
     for count in (5, 20):
         legs = []
         for label, call in (("C", c), ("X", candidate), ("X", candidate), ("C", c)):
             samples, output = leg(call, count)
+            if snapshot_hashes and count == 20:
+                outputs[label] = output
             legs.append({"label": label, "samples": samples})
         result["windows"][str(count)] = {"legs": legs}
         for metric in ("event_interval_us", "synchronized_call_us"):
@@ -168,6 +203,15 @@ def measure(directory, graphs=False, baseline_artifacts=None, strided=False):
                 **values,
                 "speedup": values["C"] / values["X"],
             }
+    if baseline_runtime is not None:
+        result["baseline_runtime_sha256"] = hashlib.sha256(
+            baseline_runtime.read_bytes()
+        ).hexdigest()
+        result["runtime_sha256"] = hashlib.sha256(
+            Path(sys.modules[Artifact.__module__].__file__).read_bytes()
+        ).hexdigest()
+    if snapshot_hashes:
+        result["snapshots"] = _fingerprints(x, y, offsets, outputs)
     # Original numerical contract after timing, with independent CPU reference.
     try:
         reference = oracle(artifact, x, y, offsets)
@@ -191,8 +235,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--graphs", action="store_true")
     parser.add_argument("--baseline-artifacts", type=Path)
+    parser.add_argument(
+        "--baseline-runtime", type=Path,
+        help="Load a trusted previous moonmetax_runtime.py for the C legs only",
+    )
     parser.add_argument("--strided", action="store_true")
+    parser.add_argument("--snapshot-hashes", action="store_true",
+                        help="Retain final C and X outputs separately and hash after timing")
     args = parser.parse_args()
+    if args.baseline_runtime and not args.baseline_artifacts:
+        parser.error("--baseline-runtime requires --baseline-artifacts")
     if args.output.exists():
         raise FileExistsError("preserve previous timing legs; choose a new output path")
     report = {
@@ -204,7 +256,8 @@ def main():
         if (directory / "manifest.json").is_file():
             try:
                 record = measure(
-                    directory, args.graphs, args.baseline_artifacts, args.strided
+                    directory, args.graphs, args.baseline_artifacts, args.strided,
+                    args.snapshot_hashes, args.baseline_runtime,
                 )
             except Exception:
                 record = {
