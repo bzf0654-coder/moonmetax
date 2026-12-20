@@ -74,7 +74,7 @@ const usage = `Usage:
   node bin/moonmetax.mjs replay TIMINGS.json
   node bin/moonmetax.mjs --help | --version
 
-compile writes kernel.py, manifest.json and kernel.cpp for eligible maca_mma targets.
+compile writes kernel.py, manifest.json and kernel.cpp for eligible maca_mma or maca_pack_mma targets.
 The default output is a content-addressed cache.
 explain prints contracts and schedules without executing device code.
 analyze reports logical tiles, padding and an optimistic bound for supplied anchors.

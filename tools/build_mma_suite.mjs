@@ -6,12 +6,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const xor = process.argv[3] === '--xor';
-if (process.argv.length !== (xor ? 4 : 3)) {
-  throw Error('Usage: node tools/build_mma_suite.mjs OUTPUT_DIRECTORY [--xor]');
+const flags = new Set(process.argv.slice(3));
+const xor = flags.has('--xor');
+if (!process.argv[2] || flags.size !== process.argv.length - 3 ||
+    [...flags].some(flag => !['--xor','--pack'].includes(flag))) {
+  throw Error('Usage: node tools/build_mma_suite.mjs OUTPUT_DIRECTORY [--xor] [--pack]');
 }
 const out = resolve(process.argv[2]);
-const base = JSON.parse(readFileSync(join(root, xor ? 'benchmarks/c500_mma_xor.json' : 'benchmarks/c500_mma.json'), 'utf8'));
+const template = flags.has('--pack') ? 'c500_pack_mma' : xor ? 'c500_mma_xor' : 'c500_mma';
+const base = JSON.parse(readFileSync(join(root, 'benchmarks', template + '.json'), 'utf8'));
+if (xor) base.panel_layout = 'xor';
 const cases = [
   ['large_matmul', 2048, 2048, 2048, true],
   ['one_row', 1, 256, 64, true],

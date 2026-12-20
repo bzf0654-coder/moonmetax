@@ -231,6 +231,98 @@ test "C500 paired packing declares scratch and keeps provider costs opaque" {
 }
 
 ///|
+test "two-stage panel keeps workspace and original matrix traffic separate" {
+  let spec : Json = {
+    "kind": "matmul",
+    "device": { "name": "metax-c500" },
+    "implementation": "maca_pack_mma",
+    "m": 2048,
+    "n": 2048,
+    "k": 2048,
+  }
+  let result = @moonmetax.compile(spec)
+  assert_true(
+    result
+    is {
+      "pack": { "workspace_bytes": 16777216, "inner_stride": 2, .. },
+      "native": { "enabled": true, "grid": [8, 13], "workspace_bytes": 0, .. },
+      "routes": { "both_step2": ["maca_pack_mma", "maca_pack_mm"], .. },
+      ..
+    },
+  )
+  let model = @moonmetax.analyze(spec, {
+    "bandwidth_gbs": 1500,
+    "matrix_tflops": 220,
+  })
+  assert_true(
+    model
+    is {
+      "active_tiles": 104,
+      "min_bytes": 25165824,
+      "both_step2": {
+        "launches": 2,
+        "workspace_bytes": 16777216,
+        "pack_logical_bytes": 33554432,
+        "combined_logical_bytes": 58720256,
+        ..
+      },
+      ..
+    },
+  )
+}
+
+///|
+test "packed panel empty shape has no stages or scratch, incomplete shape uses the library" {
+  let device : Json = { "name": "metax-c500" }
+  let empty : Json = {
+    "kind": "matmul",
+    "device": device,
+    "implementation": "maca_pack_mma",
+    "m": 0,
+    "n": 256,
+    "k": 64,
+  }
+  let profile : Json = { "matrix_tflops": 200, "bandwidth_gbs": 1400 }
+  let model = @moonmetax.analyze(empty, profile)
+  assert_true(
+    model
+    is {
+      "min_bytes": 0,
+      "both_step2": {
+        "launches": 0,
+        "workspace_bytes": 0,
+        "combined_logical_bytes": 0,
+        ..
+      },
+      ..
+    },
+  )
+  let odd : Json = {
+    "kind": "matmul",
+    "device": device,
+    "implementation": "maca_pack_mma",
+    "m": 129,
+    "n": 73,
+    "k": 47,
+  }
+  let result = @moonmetax.compile(odd)
+  assert_true(
+    result
+    is {
+      "native": { "enabled": false, .. },
+      "pack": { "workspace_bytes": 18988, .. },
+      ..
+    },
+  )
+  assert_true(result.stringify().contains("def pack_pair("))
+  assert_true(
+    @moonmetax.process(odd.stringify(), profile=profile.stringify()).contains(
+      "opaque",
+    ),
+  )
+}
+
+///|
 test "transposed loads use complete tiles or masked tails and keep explicit hints" {
   let result = @moonmetax.compile({
     "device": { "name": "metax-c500" },

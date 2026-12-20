@@ -8,16 +8,20 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import logging
 import statistics
 import sys
 import time
 import traceback
+from itertools import pairwise
 from pathlib import Path
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from device_validate import Artifact, expression, make_inputs, oracle
+
+logger = logging.getLogger(__name__)
 
 
 def baseline(artifact, x, y, points):
@@ -49,7 +53,7 @@ def baseline(artifact, x, y, points):
             return x @ y
         n = artifact.manifest["shape"]["n"]
         out = torch.empty((x.shape[0], n), dtype=x.dtype, device=x.device)
-        for e, (start, end) in enumerate(zip(points, points[1:])):
+        for e, (start, end) in enumerate(pairwise(points)):
             if start == end:
                 continue
             projected = x[start:end] @ y[e].t()
@@ -62,8 +66,9 @@ def baseline(artifact, x, y, points):
     return call
 
 
-def leg(call, count):
-    samples = []
+def leg(call, count, *, observed=None, samples=None):
+    if samples is None:
+        samples = []
     for _ in range(count):
         start, end = (
             torch.cuda.Event(enable_timing=True),
@@ -80,6 +85,10 @@ def leg(call, count):
                 "synchronized_call_us": (time.perf_counter_ns() - host_start) / 1000,
             }
         )
+        # Inspect only after both clocks have stopped. For a replay, this
+        # identifies the captured route. Device events independently check it.
+        if observed is not None:
+            samples[-1]["route"] = observed.last_route
     return samples, output
 
 
@@ -109,7 +118,7 @@ def _load_runtime(path):
 
 def measure(
     directory, graphs=False, baseline_artifacts=None, strided=False,
-    snapshot_hashes=False, baseline_runtime=None,
+    snapshot_hashes=False, baseline_runtime=None, *, partial=None,
 ):
     if baseline_runtime is not None and baseline_artifacts is None:
         raise ValueError("baseline runtime requires baseline artifacts")
@@ -143,6 +152,8 @@ def measure(
         return artifact.launch(x, y, offsets, validate_offsets=False)
 
     initial = {}
+    if partial is not None:
+        partial["first_materialization_us"] = initial
     for label, call in (("C", c), ("X", candidate)):
         start = time.perf_counter_ns()
         output = call()
@@ -181,14 +192,21 @@ def measure(
         "graph_preparation_us": capture_us,
     }
     outputs = {}
+    if partial is not None:
+        partial.update(result)
+    observed = {}
+    if snapshot_hashes and baseline_artifacts is not None:
+        observed = {"C": control, "X": artifact}
     for count in (5, 20):
         legs = []
+        result["windows"][str(count)] = {"legs": legs}
         for label, call in (("C", c), ("X", candidate), ("X", candidate), ("C", c)):
-            samples, output = leg(call, count)
+            current = {"label": label, "samples": []}
+            legs.append(current)
+            samples, output = leg(call, count, observed=observed.get(label), samples=current["samples"])
+            current["samples"] = samples
             if snapshot_hashes and count == 20:
                 outputs[label] = output
-            legs.append({"label": label, "samples": samples})
-        result["windows"][str(count)] = {"legs": legs}
         for metric in ("event_interval_us", "synchronized_call_us"):
             statistic = statistics.mean if count == 5 else statistics.median
             values = {
@@ -212,7 +230,10 @@ def measure(
         ).hexdigest()
     if snapshot_hashes:
         result["snapshots"] = _fingerprints(x, y, offsets, outputs)
-        if artifact.last_route == "maca_mma" and baseline_artifacts is not None:
+        if (
+            artifact.last_route in ("maca_mma", "maca_pack_mma", "maca_pack_mm")
+            and baseline_artifacts is not None
+        ):
             result["compiled"] = {"C": control.resources(), "X": artifact.resources()}
     # Original numerical contract after timing, with independent CPU reference.
     try:
@@ -256,13 +277,16 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     for directory in sorted(args.artifacts.iterdir()):
         if (directory / "manifest.json").is_file():
+            partial = {}
             try:
                 record = measure(
                     directory, args.graphs, args.baseline_artifacts, args.strided,
-                    args.snapshot_hashes, args.baseline_runtime,
+                    args.snapshot_hashes, args.baseline_runtime, partial=partial,
                 )
             except Exception:
+                logger.exception("Execution failed for %s, preserving partial samples", directory.name)
                 record = {
+                    **partial,
                     "artifact": directory.name,
                     "status": "execution_failed",
                     "error": traceback.format_exc(),

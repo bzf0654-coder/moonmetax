@@ -13,6 +13,36 @@ SHAPE = (2048, 2048, 2048)
 SAMPLES = 160
 
 
+def check_windows(row, *, require_routes=False):
+    """Validate both independent C/X/X/C windows before collecting a new trace."""
+    for n, reduce_leg in ((5, statistics.mean), (20, statistics.median)):
+        window = row["windows"][str(n)]
+        legs = window["legs"]
+        if [leg["label"] for leg in legs] != list("CXXC") or any(
+            len(leg["samples"]) != n for leg in legs
+        ):
+            raise ValueError("incomplete timing legs")
+        for leg in legs:
+            if not all(isinstance(s, dict) for s in leg["samples"]):
+                raise ValueError("invalid individual timing sample")
+            for sample in leg["samples"]:
+                if (require_routes or "route" in sample) and (
+                    sample.get("route") != row["compiled"][leg["label"]]["backend"]
+                ):
+                    raise ValueError("missing or changed execution route")
+        for metric in ("event_interval_us", "synchronized_call_us"):
+            values = []
+            for leg in legs:
+                samples = [s.get(metric) for s in leg["samples"]]
+                if any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in samples):
+                    raise ValueError("invalid individual timing sample")
+                values.append(reduce_leg(samples))
+            c = statistics.mean([values[0], values[3]])
+            x = statistics.mean([values[1], values[2]])
+            if window.get(metric) != {"C": c, "X": x, "speedup": c / x}:
+                raise ValueError("timing summary differs from individual samples")
+
+
 def task_record(events, expected_resources=None):
     """Accept one complete, single-stream trace of the authorized geometry."""
     kernels = [event for event in events if event.get("cat") == "kernel"]
@@ -69,12 +99,7 @@ def paired_row(report, name):
         or tuple(spec[key] for key in ("m", "n", "k")) != SHAPE
     ):
         raise ValueError("expected C500 BF16 paired dense panel and native control")
-    for n in (5, 20):
-        legs = row["windows"][str(n)]["legs"]
-        if [leg["label"] for leg in legs] != list("CXXC") or any(
-            len(leg["samples"]) != n for leg in legs
-        ):
-            raise ValueError("incomplete timing legs")
+    check_windows(row)
     return row
 
 
@@ -90,10 +115,31 @@ def check_image(op, expected):
         raise ValueError("native preflight and paired image must match")
 
 
+def capture_trace(replay, directory):
+    """Keep trace preparation independent of the two zero-warmup windows."""
+    import torch
+    from torch.profiler import ProfilerActivity, profile
+
+    for _ in range(5):
+        replay()
+    torch.cuda.synchronize()
+    start = time.monotonic()
+    while time.monotonic() - start < 2:
+        for _ in range(16):
+            replay()
+        torch.cuda.synchronize()
+    with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as capture:
+        for _ in range(SAMPLES):
+            output = replay()
+        torch.cuda.synchronize()
+    trace = directory / "task.trace.json"
+    capture.export_chrome_trace(str(trace))
+    return output, trace.read_bytes()
+
+
 def profile_panel(artifact, paired, directory):
     import torch
     from device_validate import Artifact, make_inputs, oracle
-    from torch.profiler import ProfilerActivity, profile
 
     def digest(tensor):
         data = tensor.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes()
@@ -119,21 +165,7 @@ def profile_panel(artifact, paired, directory):
         raise ValueError("native panel required, refusing to time a fallback")
     if resources["binary_sha256"] != expected["binary_sha256"]:
         raise ValueError("profile and paired native binaries differ")
-    for _ in range(5):
-        replay()
-    torch.cuda.synchronize()
-    start = time.monotonic()
-    while time.monotonic() - start < 2:
-        for _ in range(16):
-            replay()
-        torch.cuda.synchronize()
-    with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as capture:
-        for _ in range(SAMPLES):
-            output = replay()
-        torch.cuda.synchronize()
-    trace = directory / "task.trace.json"
-    capture.export_chrome_trace(str(trace))
-    data = trace.read_bytes()
+    output, data = capture_trace(replay, directory)
     record = task_record(json.loads(data)["traceEvents"], resources)
     torch.testing.assert_close(output.cpu(), reference, atol=0.02, rtol=0.02)
     for key, tensor in (("x", x), ("y", y), ("X", output)):

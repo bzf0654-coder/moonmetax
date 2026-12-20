@@ -319,6 +319,43 @@ try {
   command('audit-mma-model', process.execPath, ['tools/mma_model/audit.mjs', modelPath, auditPath]);
   report.c500.mma = verifyMma({suite, modelPath, auditPath, history, n1:rechecks.get('N1'), roof:model});
   report.c500.panel_layout = verifyPanel({command, root, run, suite, auditPath, history});
+  const packedSuite = join(run, 'packed-mma-suite');
+  command('compile-packed-mma', process.execPath, ['tools/build_mma_suite.mjs', packedSuite, '--pack']);
+  report.c500.packed_panel = JSON.parse(command('audit-packing', python,
+    ['-B', 'tools/mma_model/check_pack.py', packedSuite]));
+  assert.deepEqual(report.c500.packed_panel,
+    {layouts:18, empty:1, faults_rejected:6, device_launch:false});
+  for (const [name,,,,enabled] of JSON.parse(readFileSync(join(suite,'suite.json')))) {
+    if (enabled) assert.deepEqual(readFileSync(join(packedSuite,name,'kernel.cpp')),
+      readFileSync(join(suite,name,'kernel.cpp')), name);
+  }
+  const panel = JSON.parse(readFileSync(join(packedSuite,'large_matmul','manifest.json')));
+  const chain = history('c500_packed_panel');
+  const checked = history('c500_mma_model').publication.main;
+  assert.equal(chain.device_launch, false);
+  assert.deepEqual(chain.primary_shape, [2048,2048,2048]);
+  assert.deepEqual(chain.input, [winner.snapshots.x, winner.snapshots.y]);
+  assert.equal(chain.diagnostic_old.sha, winner.snapshots.X);
+  assert.equal(chain.diagnostic_old.excess, 0);
+  assert.equal(chain.pack, winner.source_sha256);
+  assert.equal(chain.pack, panel.source_sha256);
+  assert.equal(chain.matrix, panel.native.source_sha256);
+  assert.equal(chain.model_code, sha(readFileSync(auditPath)));
+  assert.equal(chain.model, checked.sha);
+  assert.equal(chain.input_bytes, panel.pack.workspace_bytes);
+  assert.equal(chain.candidate, chain.reference);
+  assert.ok(chain.exact_cpu && chain.passed);
+  for (const digest of [chain.reference,chain.reference_binary,chain.packed_sha256])
+    assert.match(digest, /^[a-f0-9]{64}$/);
+  const combined = JSON.parse(command('packed-cost', process.execPath, ['bin/moonmetax.mjs',
+    'analyze','benchmarks/c500_pack_mma.json','profiles/c500_bf16.json']));
+  const step = combined.both_step2;
+  assert.equal(step.launches, 2);
+  assert.equal(step.workspace_bytes, chain.input_bytes);
+  assert.equal(step.pack_logical_bytes, 2 * step.workspace_bytes);
+  assert.equal(step.panel_logical_bytes, combined.min_bytes);
+  assert.equal(step.combined_logical_bytes, 56 * 1024 * 1024);
+  assert.equal(step.serialized_reference_us, combined.roof_us + step.pack_transfer_us);
   command('python-syntax', python, ['-m', 'compileall', '-q', 'runtime', 'tools', 'tests', output, suite500, builds]);
   report.passed = true;
   console.log(`PASS ${report.artifacts.length} generated artifacts with matching source hashes`);
@@ -330,6 +367,7 @@ try {
   console.log('PASS C500 snapshot corrections, 1280 dense tasks and 800 packed spans');
   console.log('PASS C500 MMA prototype evidence, 17700 calls, 28320 device events and 11 generated routes');
   console.log('PASS C500 shared layouts, 114688 CPU offsets and 16 modeled configurations');
+    console.log('PASS packed panel, 18 CPU layouts, 6 rejected faults and archived full-shape checksums');
   console.log('CPU review passed. GPU execution and performance require separate device validation.');
 } catch (error) {
   report.error = error.message;

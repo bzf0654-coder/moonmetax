@@ -60,7 +60,9 @@ class Artifact:
         if implementation != self.spec.get("implementation", "generated_triton"):
             raise ValueError("artifact implementation does not match specification")
         self._panel = None
-        if implementation in ("maca_torch_mm", "maca_pack_mm", "maca_mma"):
+        packed = implementation in ("maca_pack_mm", "maca_pack_mma")
+        panel = implementation in ("maca_mma", "maca_pack_mma")
+        if implementation == "maca_torch_mm" or packed or panel:
             if (
                 expected != "C500"
                 or self.spec.get("device", {}).get("name") != "metax-c500"
@@ -71,12 +73,7 @@ class Artifact:
                 or self.manifest.get("fallback") != "generated_triton"
             ):
                 raise ValueError(f"{implementation} requires metax-c500 bf16 matmul")
-            if implementation == "maca_mma":
-                from moonmetax_maca import load_panel
-
-                self._panel = load_panel(self.directory, self.manifest, props)
-                self._panel_device = torch.cuda.current_device()
-            if implementation == "maca_pack_mm":
+            if packed:
                 shape = self.manifest["shape"]
                 m, n, k = (shape[key] for key in ("m", "n", "k"))
                 if self.manifest.get("pack") != {
@@ -86,6 +83,11 @@ class Artifact:
                     "workspace_bytes": 2 * (m + n) * k if m else 0,
                 }:
                     raise ValueError("invalid paired packing contract")
+            if panel:
+                from moonmetax_maca import load_panel
+
+                self._panel = load_panel(self.directory, self.manifest, props)
+                self._panel_device = torch.cuda.current_device()
         elif implementation != "generated_triton":
             raise ValueError("unsupported artifact implementation")
         name = "moonmetax_" + self.manifest["cache_key"]
@@ -94,10 +96,8 @@ class Artifact:
         sys.modules[name] = module
         module_spec.loader.exec_module(module)
         self.kernel = module.kernel
-        self.native_mm = (
-            module.native_mm if implementation in ("maca_torch_mm", "maca_pack_mm") else None
-        )
-        self.pack_pair = module.pack_pair if implementation == "maca_pack_mm" else None
+        self.native_mm = module.native_mm if packed or implementation == "maca_torch_mm" else None
+        self.pack_pair = module.pack_pair if packed else None
         self._pack_launcher = None
         self.last_route = None
         self.last_binary = None
@@ -131,6 +131,8 @@ class Artifact:
             )
 
     def _packed(self, x, y, out, m, n, k):
+        if self._panel is not None and self._panel_device != x.device.index:
+            raise ValueError("native occupancy was checked on a different MACA device")
         pack = self.manifest["pack"]
         block = pack["block"]
         a = x.new_empty((m, k))
@@ -155,10 +157,22 @@ class Artifact:
             )
             if triton.__version__ == "3.0.0" and hasattr(binary, "__getitem__"):
                 self._pack_launcher = (key, binary, binary[grid + (1, 1)])
+        # The producer and consumer use the caller's current stream. A declined
+        # panel has not launched. Any error after entry propagates to the caller.
         self.last_binary = binary
-        result = self.native_mm(a, b, out)
-        self.last_route = "maca_pack_mm"
-        return result
+        self.last_route = "pack_submitted"
+        if (
+            self._panel is not None
+            and type(a) is torch.Tensor and type(b) is torch.Tensor and type(out) is torch.Tensor
+            and self._panel.try_launch(
+                a.data_ptr(), b.data_ptr(), out.data_ptr(), torch.cuda.current_stream().cuda_stream
+            )
+        ):
+            self.last_route = "maca_pack_mma"
+        else:
+            self.native_mm(a, b, out)
+            self.last_route = "maca_pack_mm"
+        return out
 
     def launch(self, x, y=None, offsets=None, *, out=None, validate_offsets=True):
         """Checked public entry. Set validate_offsets=False only for trusted offsets.
@@ -167,6 +181,13 @@ class Artifact:
         this host transfer. Kernel-only measurement may use prevalidated offsets
         explicitly; reports identify which entry was measured.
         """
+        self.last_route = None
+        self.last_binary = None
+        # A raw kernel reads storage bytes and cannot apply PyTorch's lazy negation.
+        if self.pack_pair is not None and any(
+            isinstance(t, torch.Tensor) and t.is_neg() for t in (x, y, out)
+        ):
+            raise ValueError("resolve negative views before using a packing kernel")
         # Only plain, non-grad inputs and a fresh output qualify. Any
         # supplied storage still gets all overlap and alias checks below.
         if (
@@ -252,8 +273,6 @@ class Artifact:
                 and torch._C._overlaps(inp, out)
             ):
                 raise ValueError("output storage must be independent from inputs")
-        self.last_route = None
-        self.last_binary = None
         if out.numel() == 0:
             return out
         if self._panel is not None and self._panel_device != x.device.index:
@@ -366,11 +385,11 @@ class Artifact:
         if binary is None:
             return {"device_launch": False}
         payload = binary.asm.get("mcfatbin")
-        if self.last_route == "maca_pack_mm":
+        if self.last_route in ("maca_pack_mm", "maca_pack_mma", "pack_submitted"):
+            panel = self.panel_preflight() if self.last_route == "maca_pack_mma" else None
             return {
-                "device_launch": True,
-                "backend": self.last_route,
-                "binary_sha256": None,
+                **(panel or {"binary_sha256": None}),
+                "device_launch": True, "backend": self.last_route,
                 "pack_binary_sha256": hashlib.sha256(payload).hexdigest()
                 if isinstance(payload, bytes)
                 else None,

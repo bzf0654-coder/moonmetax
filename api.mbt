@@ -33,9 +33,10 @@ pub fn compile(value : Json) -> Json raise CompileError {
   let task_bound = task_limit(op, schedule)
   let kind = string_field(value, "kind", "")
   let implementation = string_field(value, "implementation", "generated_triton")
-  let packed = implementation == "maca_pack_mm"
+  let packed_panel = implementation == "maca_pack_mma"
+  let packed = implementation == "maca_pack_mm" || packed_panel
   let native = implementation == "maca_torch_mm" || packed
-  let panel = implementation == "maca_mma"
+  let panel = implementation == "maca_mma" || packed_panel
   let generated = emit(op, schedule)
   let result : Json = {
     "schema_version": 1,
@@ -103,6 +104,14 @@ pub fn compile(value : Json) -> Json raise CompileError {
         "block": 1024,
         "num_warps": 4,
         "workspace_bytes": work.logical_bytes_min - work.output_bytes,
+      }
+    }
+    if packed_panel {
+      fields["routes"] = {
+        "dense": ["maca_mma", "maca_torch_mm"],
+        "both_step2": ["maca_pack_mma", "maca_pack_mm"],
+        "other": "generated_triton",
+        "order": "pack_pair then one matmul on the current stream",
       }
     }
   }

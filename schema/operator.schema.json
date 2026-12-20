@@ -10,8 +10,8 @@
     "name": {"type": "string", "default": "operator"},
     "kind": {"enum": ["map", "transpose", "row_sum", "row_reduce", "rmsnorm", "matmul", "grouped_matmul", "grouped_swiglu"]},
     "dtype": {"enum": ["f32", "f16", "bf16"], "default": "bf16"},
-    "implementation": {"enum": ["generated_triton", "maca_torch_mm", "maca_pack_mm", "maca_mma"], "default": "generated_triton"},
-    "panel_layout": {"enum": ["paired", "xor"], "description": "A shared-memory layout for maca_mma. The paired layout is the default. xor is experimental."},
+    "implementation": {"enum": ["generated_triton", "maca_torch_mm", "maca_pack_mm", "maca_mma", "maca_pack_mma"], "default": "generated_triton"},
+    "panel_layout": {"enum": ["paired", "xor"], "description": "A shared-memory layout for maca_mma and maca_pack_mma. The paired layout is the default. xor is experimental."},
     "m": {"$ref": "#/$defs/extent", "default": 1},
     "n": {"$ref": "#/$defs/positiveExtent", "default": 1},
     "k": {"$ref": "#/$defs/positiveExtent", "default": 1},
@@ -30,11 +30,11 @@
   "allOf": [
     {
       "if": {"required": ["panel_layout"]},
-      "then": {"required": ["implementation"], "properties": {"implementation": {"const": "maca_mma"}}}
+      "then": {"required": ["implementation"], "properties": {"implementation": {"enum": ["maca_mma", "maca_pack_mma"]}}}
     },
     {
       "if": {"anyOf": [
-        {"required": ["implementation"], "properties": {"implementation": {"enum": ["maca_torch_mm", "maca_pack_mm", "maca_mma"]}}},
+        {"required": ["implementation"], "properties": {"implementation": {"enum": ["maca_torch_mm", "maca_pack_mm", "maca_mma", "maca_pack_mma"]}}},
         {"required": ["scheduling"], "properties": {"scheduling": {"const": "step2"}}}
       ]},
       "then": {

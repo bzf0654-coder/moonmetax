@@ -26,3 +26,5 @@ op = Artifact("generated/grouped")
 原生 C500 路径在加载临时库前用 `msgpack` 读取设备 ELF 中的 MACA 资源记录。可先执行 `python -c "import msgpack"` 检查，缺少时在 MACA 虚拟环境中安装 `msgpack`。包不会自动安装此依赖。无法核验设备对象或发现私有内存溢出时，原生路径停用并提示回退。普通 Triton、库路径和前端无此依赖。
 
 在创建 `Artifact` 后调用 `op.panel_preflight()` 可读到编译器资源、主机库及设备代码摘要、真实驻留块数。没有可用原生对象时返回 `None`。驻留小于 1 时不会发射。此查询无需提供输入，也不会启动计算内核。程序实际执行后用 `op.resources()` 再核实最终路由。
+
+实验选项 [`maca_pack_mma`](../docs/C500_PACKED_PANEL.md) 支持两路内层步长为 2 的 BF16 矩阵和连续输出。运行器在当前流上分配共 `2*(M+N)*K` 字节的临时矩阵，调用一次 `pack_pair`，再发射原生面板或调用库乘。图重放复用绑定的工作区，每次重读输入。查看 `op.last_route` 区分两种后端，`pack_submitted` 表示只确认完成了第一段的提交。提交原生面板后遇到异常会直接抛出。惰性取负视图请先调用 `resolve_neg()`。

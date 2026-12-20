@@ -13,7 +13,8 @@ def check(directory, entry, factory):
     op = factory(folder)
     meta = op.manifest
     if (
-        meta["implementation"] != "maca_mma" or meta["native"]["enabled"] is not enabled
+        meta["implementation"] not in ("maca_mma", "maca_pack_mma")
+        or meta["native"]["enabled"] is not enabled
         or [meta["shape"][key] for key in ("m", "n", "k")] != [m, n, k]
     ):
         raise ValueError("suite and artifact disagree")

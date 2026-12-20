@@ -209,18 +209,21 @@ fn decode_points(profile : Json) -> Array[Int32] raise CompileError {
 pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
   let op = decode_operator(spec)
   let implementation = string_field(spec, "implementation", "generated_triton")
-  if implementation != "generated_triton" && implementation != "maca_mma" {
+  let packed_panel = implementation == "maca_pack_mma"
+  let panel = implementation == "maca_mma" || packed_panel
+  let device = target_device(spec)
+  if (!panel && implementation != "generated_triton") ||
+    (packed_panel && op.m > 0 && !panel_eligible(op, device)) {
     invalid(
       "library tiling is opaque; select generated_triton to analyze the fallback",
     )
   }
-  let device = target_device(spec)
   let bw = double_field(profile, "bandwidth_gbs", 0.0)
   let rate = double_field(profile, "matrix_tflops", 0.0)
   check_rates(bw, rate)
   let offset_bytes = int_field(profile, "offset_bytes", 8)
   let fallback = plan(op, device)
-  let schedule = if implementation == "maca_mma" && panel_eligible(op, device) {
+  let schedule = if panel && panel_eligible(op, device) {
     panel_schedule()
   } else {
     fallback
@@ -301,6 +304,32 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
     fields["panel_banks"] = panel_bank_model(
       string_field(spec, "panel_layout", "paired"),
     )
+  }
+  if packed_panel && report is Object(fields) {
+    // Keep logical operator work separate from the traffic of two ordered
+    // kernels. Neither figure estimates physical memory transactions.
+    let workspace = p.min_bytes - 2.0 * op.m.to_double() * op.n.to_double()
+    let pack_bytes = 2.0 * workspace
+    let pack_us = pack_bytes / 1000.0 / bw
+    let staged_us = pack_us +
+      (if compute > transfer { compute } else { transfer })
+    if !staged_us.is_finite() {
+      invalid("staged transfer outside representable range")
+    }
+    fields["both_step2"] = {
+      "launches": if empty {
+        0
+      } else {
+        2
+      },
+      "workspace_bytes": workspace,
+      "pack_logical_bytes": pack_bytes,
+      "panel_logical_bytes": p.min_bytes,
+      "combined_logical_bytes": p.min_bytes + pack_bytes,
+      "pack_transfer_us": pack_us,
+      "serialized_reference_us": staged_us,
+      "note": "Two step-2 inputs, contiguous output. Assumes each stage sustains the supplied rates. Cache reuse, strided traffic, allocation, submission and gaps are unmodeled.",
+    }
   }
   report
 }

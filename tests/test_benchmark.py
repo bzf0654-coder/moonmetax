@@ -1,11 +1,11 @@
 """A final control leg must not overwrite the candidate output."""
 import hashlib
 import importlib.util
-from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 
@@ -44,7 +44,7 @@ class BenchmarkTests(unittest.TestCase):
         b.baseline = Mock(return_value=lambda: control)
         records = []
 
-        def leg(call, n):
+        def leg(call, n, **kwargs):
             out = call()
             records.append((n, out))
             return [{"event_interval_us": 1, "synchronized_call_us": 2}] * n, out
@@ -79,8 +79,8 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_both_runtimes_receive_identical_inputs_and_keep_distinct_hashes(self):
         b = self.bench
-        manifest = dict(source_sha256="source", implementation="test", shape=[8, 8],
-                        dtype="bf16", kind="matmul", cache_key="key")
+        manifest = {"source_sha256": "source", "implementation": "test", "shape": [8, 8],
+                        "dtype": "bf16", "kind": "matmul", "cache_key": "key"}
         inputs = tensor(b"input"), tensor(b"rhs"), None
         b.make_inputs = Mock(return_value=(*inputs, []))
         control, candidate = tensor(b"C"), tensor(b"X")
@@ -94,7 +94,7 @@ class BenchmarkTests(unittest.TestCase):
                 return candidate
 
         b.Artifact = Candidate
-        b.leg = lambda call, n: (
+        b.leg = lambda call, n, **kwargs: (
             [{"event_interval_us": 1, "synchronized_call_us": 2}] * n, call()
         )
         with tempfile.TemporaryDirectory() as tmp, patch.dict(
@@ -119,3 +119,37 @@ class BenchmarkTests(unittest.TestCase):
             for label in ("C", "X"):
                 self.assertEqual(result["snapshots"][label],
                                  hashlib.sha256(label.encode()).hexdigest())
+
+    def test_leg_keeps_each_route_and_partial_samples_if_a_later_call_fails(self):
+        owner = SimpleNamespace(last_route=None)
+        self.bench.torch.cuda.Event.return_value.elapsed_time.return_value = 0.02
+        routes = iter(("maca_pack_mma", "maca_pack_mm", "maca_pack_mma", None))
+        samples = []
+
+        def launch():
+            owner.last_route = next(routes)
+            if owner.last_route is None:
+                raise RuntimeError("launch failed")
+
+        with self.assertRaisesRegex(RuntimeError, "launch failed"):
+            self.bench.leg(launch, 5, observed=owner, samples=samples)
+        self.assertEqual([s["route"] for s in samples], [
+            "maca_pack_mma", "maca_pack_mm", "maca_pack_mma",
+        ])
+        self.assertEqual([s["event_interval_us"] for s in samples], [20] * 3)
+
+    def test_partial_measurement_keeps_the_original_timing_legs(self):
+        b = self.bench
+        x, out = tensor(b"input"), tensor(b"out")
+        op = SimpleNamespace(manifest={"source_sha256": "abc", "implementation": "test"},
+                             last_route="test", spec={}, launch=Mock(return_value=out))
+        b.Artifact = Mock(return_value=op)
+        b.make_inputs = Mock(return_value=(x, None, None, []))
+        b.baseline = Mock(return_value=Mock(return_value=out))
+        b.torch.cuda.Event.return_value.elapsed_time.side_effect = [0.02] * 7 + [RuntimeError("stop")]
+        partial = {}
+        with self.assertRaisesRegex(RuntimeError, "stop"):
+            b.measure(Path("case"), partial=partial)
+        legs = partial["windows"]["5"]["legs"]
+        self.assertEqual([(leg["label"], len(leg["samples"])) for leg in legs], [("C", 5), ("X", 2)])
+        self.assertNotIn("20", partial["windows"])

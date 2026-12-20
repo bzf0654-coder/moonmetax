@@ -1,0 +1,33 @@
+{
+  "scope": "CPU replay of generated step-2 packing and paired panel on archived logical U6f inputs. No new device measurement.",
+  "row_stride": 4099,
+  "column_stride": 2,
+  "element_offset": 1,
+  "packed_sha256": "36ca7ae4fe8ed36f096f6cd7dbba4f1cc49d0e46cb807b2018de442f9fc72a77",
+  "input": [
+    "375e44179679769bfbdb33f5c26ad8e187862018676b63dc4e9d64904e299745",
+    "e2be295fa94eefc90c4ee12fca85c554e9f942ba7c9f0fb6e27a686cd8e2ca47"
+  ],
+  "input_bytes": 16777216,
+  "primary_shape": [
+    2048,
+    2048,
+    2048
+  ],
+  "matrix": "9f1f34dcec33135c8fd7486a8176878817db416adae0efd7f36441dcda515f05",
+  "pack": "3fecfbe163b39eadef2b626168ea18eb1c3783e21952b80a974a7cd2c519d480",
+  "model_code": "133b5f01d6b2db1364ff349aad8ac8f712f311087ac35f2ff66ef04c905908ee",
+  "model": "dec37bde7c17950b7252f9564f0caae5175f379e399e84a5f28c3c11f89dca01",
+  "reference_binary": "eb8191f406358943fbcbada228b691914b4b8efa1ab6dac9efe4c1cb52836364",
+  "reference": "6ba68193ac43d797c54d123e119b166e725296dfd07efaa524bc1984823ab3ce",
+  "candidate": "6ba68193ac43d797c54d123e119b166e725296dfd07efaa524bc1984823ab3ce",
+  "exact_cpu": true,
+  "diagnostic_old": {
+    "sha": "76b73202153e8e3c350fea87f512d448f84f7c15542751a8ae70436022217749",
+    "max": 1,
+    "mismatch": 3048,
+    "excess": 0
+  },
+  "passed": true,
+  "device_launch": false
+}

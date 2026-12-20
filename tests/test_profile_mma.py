@@ -87,7 +87,13 @@ class PanelTraceTests(unittest.TestCase):
             "route": "maca_mma", "layout": "contiguous",
             "compiled": {"C": {"backend": "maca_torch_mm"}, "X": {"backend": "maca_mma"}},
             "windows": {
-                str(n): {"legs": [{"label": label, "samples": [{}] * n} for label in "CXXC"]}
+                str(n): {
+                    "legs": [{"label": label, "samples": [
+                        {"event_interval_us": 1, "synchronized_call_us": 2} for _ in range(n)
+                    ]} for label in "CXXC"],
+                    "event_interval_us": {"C": 1, "X": 1, "speedup": 1},
+                    "synchronized_call_us": {"C": 2, "X": 2, "speedup": 1},
+                }
                 for n in (5, 20)
             },
         }

@@ -71,6 +71,43 @@ test('C500 XOR changes only the native panel and reports modeled bank demand', a
   assert.equal(fallback.panel_banks, undefined);
 });
 
+test('maca_pack_mma preserves both input packing and the generated dense panel', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'moonmetax-'));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const packed = 'benchmarks/c500_pack_mma.json';
+  const spec = JSON.parse(await readFile(packed, 'utf8'));
+  const profile = 'profiles/c500_bf16.json';
+  const codes = [];
+  for (const [name, path] of [['combined',packed],['pack','benchmarks/c500/large_matmul_packed.json'],
+    ['dense','benchmarks/c500_mma.json']]) {
+    const out = join(dir, name);
+    const result = await run(['compile', path, '--out', out]);
+    assert.equal(result.status, 0, result.stderr);
+    codes.push(JSON.parse(await readFile(join(out,'manifest.json'),'utf8')));
+  }
+  const [both, pack, dense] = codes;
+  assert.equal(both.source_sha256, pack.source_sha256);
+  assert.deepEqual(both.pack, pack.pack);
+  assert.deepEqual(both.native, dense.native);
+  assert.equal(new Set(codes.map(c => c.cache_key)).size, 3);
+  assert.deepEqual(both.routes.both_step2, ['maca_pack_mma', 'maca_pack_mm']);
+  const model = JSON.parse((await run(['analyze',packed,profile])).stdout);
+  assert.equal(model.both_step2.workspace_bytes, 16 * 1024 ** 2);
+  assert.equal(model.both_step2.serialized_reference_us, model.roof_us + model.both_step2.pack_transfer_us);
+  assert.equal(model.both_step2.combined_logical_bytes, model.min_bytes + 32 * 1024 ** 2);
+  const file = join(dir, 'spec.json');
+  for (const changes of [{dtype:'f16'}, {device:{name:'metax-c550'}}, {kind:'grouped_matmul'},
+    {panel_layout:'unknown'}]) {
+    await writeFile(file, JSON.stringify({...spec,...changes}));
+    assert.equal((await run(['explain',file])).status, 1);
+  }
+  await writeFile(file, JSON.stringify({...spec,panel_layout:'xor'}));
+  const alternate = JSON.parse((await run(['explain',file])).stdout);
+  assert.equal(alternate.native.panel_layout,'xor');
+  assert.notEqual(alternate.native.source_sha256, both.native.source_sha256);
+  assert.equal(alternate.source_sha256, both.source_sha256);
+});
+
 test('maca_mma emits both sources, detects a stale native file and exposes its true grid', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'moonmetax-'));
   t.after(() => rm(dir, {recursive:true, force:true}));

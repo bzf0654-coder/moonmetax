@@ -146,6 +146,8 @@ def load_panel(directory, meta, props):
         return _Panel(dims, source)
     except (OSError, subprocess.CalledProcessError, ImageError) as error:
         # No native entry was dispatched. Leave manifest/digest failures fatal.
-        warnings.warn(f"MACA build unavailable, using generated Triton: {error}", RuntimeWarning,
+        fallback = ("library or generated Triton" if meta.get("implementation") == "maca_pack_mma"
+                    else "generated Triton")
+        warnings.warn(f"MACA build unavailable, using {fallback}: {error}", RuntimeWarning,
                       stacklevel=2)
         return None

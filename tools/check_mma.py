@@ -35,9 +35,10 @@ def check_panel(artifact):
     assert artifact.last_route == "maca_mma"
     close(out, expected)
     assert bool((storage[:16] == -61).all() and (storage[-16:] == -61).all())
+    fallback = "maca_torch_mm" if artifact.pack_pair is not None else "generated_triton"
     for x, y, z in ((shifted(a), b, out), (a, shifted(b), out), (a, b, shifted(out))):
         close(artifact.launch(x, y, out=z), expected)
-        assert artifact.last_route == "generated_triton"
+        assert artifact.last_route == fallback
     # Keep shapes and pointers fixed while changing the contents of both operands.
     replay = artifact.capture(a, b)
     assert artifact.last_route == "maca_mma"
@@ -74,13 +75,23 @@ def validate(directory, enabled):
     dense, stepped = record["checks"]
     native = Artifact(directory)
     meta = native.manifest
-    assert meta["implementation"] == "maca_mma"
+    assert meta["implementation"] in ("maca_mma", "maca_pack_mma")
     assert meta["native"]["enabled"] is enabled
     if meta["shape"]["m"] == 0:
         assert not any(row["resources"]["device_launch"] for row in record["checks"])
         return record
-    assert stepped["route"] == "generated_triton"
-    assert dense["route"] == ("maca_mma" if enabled else "generated_triton")
+    if meta["implementation"] == "maca_pack_mma":
+        assert stepped["route"] == ("maca_pack_mma" if enabled else "maca_pack_mm")
+        assert dense["route"] == ("maca_mma" if enabled else "maca_torch_mm")
+        assert stepped["resources"]["workspace_bytes"] == meta["pack"]["workspace_bytes"]
+        assert record["packed_replay_updates"] == 2 and record["mixed_stride_checks"] == 2
+        assert record["packed_dispatch_checks"] == 6
+        if enabled:
+            for key in ("binary_sha256", "device_sha256", "active_blocks_per_mp", "source_sha256"):
+                assert stepped["resources"][key] == dense["resources"][key]
+    else:
+        assert stepped["route"] == "generated_triton"
+        assert dense["route"] == ("maca_mma" if enabled else "generated_triton")
     if enabled:
         src = hashlib.sha256((directory / "kernel.cpp").read_bytes()).hexdigest()
         resources = dense["resources"]

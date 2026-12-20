@@ -2,14 +2,18 @@
 
 import argparse
 import json
+import logging
 import sys
 import traceback
+from itertools import pairwise
 from pathlib import Path
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
 from moonmetax_runtime import DTYPES, Artifact
+
+logger = logging.getLogger(__name__)
 
 
 def expression(node, x, y):
@@ -99,7 +103,7 @@ def oracle(artifact, x, y, offsets):
         return (x @ y).to(dtype)
     result = torch.empty((x.shape[0], artifact.manifest["shape"]["n"]), dtype=dtype)
     points = offsets.cpu().tolist()
-    for group, (start, end) in enumerate(zip(points, points[1:])):
+    for group, (start, end) in enumerate(pairwise(points)):
         projected = (x[start:end] @ y[group].t()).to(dtype)
         if kind == "grouped_swiglu":
             gate, up = projected.float().chunk(2, -1)
@@ -108,7 +112,7 @@ def oracle(artifact, x, y, offsets):
     return result
 
 
-def check_packed_dispatch(artifact, x, y, expected):
+def check_packed_dispatch(artifact, x, y, expected, route):
     """Exercise launcher reuse with new addresses, alignment, strides and streams."""
     def stepped(tensor, shift, padding):
         rows, cols = tensor.shape
@@ -134,7 +138,7 @@ def check_packed_dispatch(artifact, x, y, expected):
             stream.wait_event(ready)
             with torch.cuda.stream(stream):
                 outputs.append(artifact.launch(left[0], right[0]))
-                assert artifact.last_route == "maca_pack_mm"
+                assert artifact.last_route == route
         torch.cuda.synchronize()
         for i, (output, pair) in enumerate(zip(outputs, inputs)):
             target = expected if i == 0 else oracle(artifact, pair[0][0], pair[1][0], None)
@@ -185,7 +189,7 @@ def run(directory):
                 pass
             else:
                 raise AssertionError("invalid or aliasing output was accepted")
-            if route == "maca_pack_mm":
+            if route in ("maca_pack_mm", "maca_pack_mma"):
                 for left, right in [(x.contiguous(), y), (x, y.contiguous())]:
                     mixed = artifact.launch(left, right)
                     expected_route = (
@@ -197,9 +201,14 @@ def run(directory):
                     torch.testing.assert_close(mixed.cpu(), expected, atol=atol, rtol=rtol)
                 lhs, rhs, _, _ = make_inputs(artifact, True)
                 replay = artifact.capture(lhs, rhs)
-                assert artifact.last_route == "maca_pack_mm"
+                assert artifact.last_route == route
                 assert resources["workspace_bytes"] == (x.numel() + y.numel()) * x.element_size()
-                assert resources["pack_binary_sha256"] and resources["binary_sha256"] is None
+                assert resources["pack_binary_sha256"]
+                if route == "maca_pack_mma":
+                    assert resources["binary_sha256"] and resources["active_blocks_per_mp"] > 0
+                    assert resources["threads"] == 512 and resources["private_bytes"] == 0
+                else:
+                    assert resources["binary_sha256"] is None
                 # The captured graph must read both operands again, even when
                 # their addresses are unchanged. Never use its output as oracle.
                 for operand in (lhs, rhs):
@@ -210,7 +219,7 @@ def run(directory):
                 record["packed_replay_updates"] = 2
                 record["mixed_stride_checks"] = 2
                 record["packed_dispatch_checks"] = check_packed_dispatch(
-                    artifact, x, y, expected
+                    artifact, x, y, expected, route
                 )
         if offsets is not None:
             alternate = offsets.clone()
@@ -280,6 +289,7 @@ def main():
         try:
             result = run(directory)
         except Exception:
+            logger.exception("Validation failed for %s", directory.name)
             result = {
                 "directory": str(directory),
                 "passed": False,
