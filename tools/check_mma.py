@@ -86,6 +86,9 @@ def validate(directory, enabled):
         resources = dense["resources"]
         assert src == resources["source_sha256"]
         assert resources["active_blocks_per_mp"] > 0
+        assert resources["threads"] == 512 and resources["max_block_size"] >= 512
+        assert resources["device_sha256"] and resources["private_bytes"] == 0
+        assert 0 < resources["shared_bytes"] <= 65536
         assert resources["binary_sha256"] and resources["workspace_bytes"] == 0
         record["panel"] = check_panel(native)
     return record

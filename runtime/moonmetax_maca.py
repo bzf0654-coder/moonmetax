@@ -14,6 +14,8 @@ import warnings
 from functools import lru_cache
 from pathlib import Path
 
+from moonmetax_image import ImageError, inspect_library, require_panel
+
 _SDK = Path("/opt/maca")
 _SEGMENT = 1 << 32
 _FLAGS = (
@@ -27,7 +29,7 @@ def _same_segment(start, size):
 
 
 @lru_cache(maxsize=16)
-def _compile(source: bytes):
+def _compile(source: bytes, dims):
     """Process-local reuse of the verified source only. Never load a sibling .so."""
     with tempfile.TemporaryDirectory(prefix="moonmetax-") as tmp:
         path = Path(tmp)
@@ -42,22 +44,34 @@ def _compile(source: bytes):
             cwd=path,
             check=True,
         )
-        binary_hash = hashlib.sha256(library.read_bytes()).hexdigest()
+        image = inspect_library(library.read_bytes())
+        require_panel(image, dims)
         handle = ct.CDLL(str(library))
-        fn = handle.launch
+        try:
+            fn = handle.launch
+            occupancy = handle.resident_blocks
+        except AttributeError as exc:
+            raise ImageError("native launch or occupancy stub is missing") from exc
         fn.argtypes = [ct.c_void_p] * 3 + [ct.c_int] * 3 + [ct.c_void_p]
         fn.restype = ct.c_int
-        handle.resident_blocks.argtypes = []
-        handle.resident_blocks.restype = ct.c_int
+        occupancy.argtypes = []
+        occupancy.restype = ct.c_int
         # MACA runs on Linux. The mapped image outlives its private build directory.
-        return handle, fn, binary_hash
+        return handle, fn, image
 
 
 class _Panel:
     def __init__(self, dims, source):
         self.dims = dims
-        self._handle, self._launch, self.binary_sha256 = _compile(source)
+        self._handle, self._launch, self.image = _compile(source, dims)
+        self.binary_sha256 = self.image["binary_sha256"]
         self.active_blocks = self._handle.resident_blocks()
+
+    def resources(self):
+        return {
+            **self.image, "active_blocks_per_mp": self.active_blocks,
+            "threads": 512, "workspace_bytes": 0,
+        }
 
     def try_launch(self, a, b, c, stream):
         m, n, k = self.dims
@@ -130,7 +144,7 @@ def load_panel(directory, meta, props):
         return None
     try:
         return _Panel(dims, source)
-    except (OSError, subprocess.CalledProcessError) as error:
+    except (OSError, subprocess.CalledProcessError, ImageError) as error:
         # No native entry was dispatched. Leave manifest/digest failures fatal.
         warnings.warn(f"MACA build unavailable, using generated Triton: {error}", RuntimeWarning,
                       stacklevel=2)

@@ -1,6 +1,7 @@
 """Hardware-free tests of the C500 ABI and the 32-bit address guard."""
 
 import hashlib
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,9 @@ from unittest.mock import Mock, patch
 RUNTIME = Path(__file__).resolve().parents[1] / "runtime"
 with patch.object(sys, "path", [str(RUNTIME), *sys.path]):
     import moonmetax_maca as maca
+SPEC = importlib.util.spec_from_file_location("preflight", RUNTIME.parent / "tools/preflight_mma.py")
+preflight = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(preflight)
 
 
 def contract():
@@ -41,13 +45,15 @@ class PanelTests(unittest.TestCase):
         self.props = SimpleNamespace(shared_memory_per_block=65536)
         self.run_kernel = Mock(return_value=0)
         self.handle = SimpleNamespace(resident_blocks=Mock(return_value=1))
-        compiler = patch.object(maca, "_compile", return_value=(self.handle, self.run_kernel, "binary"))
+        compiler = patch.object(maca, "_compile", return_value=(
+            self.handle, self.run_kernel, {"binary_sha256": "binary"}
+        ))
         self.compile = compiler.start()
         self.addCleanup(compiler.stop)
 
     def test_alignment_span_and_stream(self):
         panel = maca.load_panel(self.path, contract(), self.props)
-        self.compile.assert_called_once_with(b"test")
+        self.compile.assert_called_once_with(b"test", (16, 256, 64))
         boundary = 3 << 32
         start_a = boundary - 16 * 64 * 2
         start_b = boundary - 256 * 64 * 2
@@ -71,6 +77,35 @@ class PanelTests(unittest.TestCase):
             self.handle.resident_blocks.return_value = value
             panel = maca.load_panel(self.path, contract(), self.props)
             self.assertFalse(panel.try_launch(1024, 2048, 3072, 37))
+        self.run_kernel.assert_not_called()
+
+    def test_preflight_requires_real_residency_and_never_calls_launch(self):
+        entry = [self.path.name, 16, 256, 64, True]
+        meta = contract()
+        meta["implementation"] = "maca_mma"
+        meta["native"]["panel_layout"] = "paired"
+        panel = maca.load_panel(self.path, meta, self.props)
+        snapshot = {
+            **panel.resources(), "max_block_size": 512, "private_bytes": 0,
+            "source_sha256": meta["native"]["source_sha256"],
+        }
+        op = SimpleNamespace(manifest=meta, panel_preflight=Mock(return_value=snapshot))
+        args = self.path.parent, entry, lambda directory: op
+        record = preflight.check(*args)
+        self.assertFalse(record["device_launch"])
+        self.assertEqual(record["native"], snapshot)
+        for update in (
+            {"active_blocks_per_mp": 0}, {"threads": 576}, {"max_block_size": 256},
+            {"source_sha256": "changed"}, {"private_bytes": 12},
+        ):
+            op.panel_preflight.return_value = {**snapshot, **update}
+            with self.assertRaises(ValueError):
+                preflight.check(*args)
+        op.panel_preflight.return_value = None
+        with self.assertRaises(ValueError):
+            preflight.check(*args)
+        entry[-1] = meta["native"]["enabled"] = False
+        self.assertIsNone(preflight.check(*args)["native"])
         self.run_kernel.assert_not_called()
 
     def test_no_compiler_or_source_needed_for_disabled_geometry(self):
@@ -98,7 +133,10 @@ class PanelTests(unittest.TestCase):
                 maca.load_panel(self.path, meta, self.props)
 
     def test_generated_fallback_before_native_entry(self):
-        for problem in (FileNotFoundError("mxcc"), subprocess.CalledProcessError(1, ["mxcc"])):
+        for problem in (
+            FileNotFoundError("mxcc"), subprocess.CalledProcessError(1, ["mxcc"]),
+            maca.ImageError("device image cannot be verified"),
+        ):
             self.compile.side_effect = problem
             with self.assertWarnsRegex(RuntimeWarning, "generated Triton"):
                 self.assertIsNone(maca.load_panel(self.path, contract(), self.props))

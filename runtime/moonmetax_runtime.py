@@ -10,11 +10,14 @@ import hashlib
 import importlib.util
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import torch
 import triton
-from moonmetax_providers import Providers as Providers
+from moonmetax_providers import Providers
+
+__all__ = ["DTYPES", "Artifact", "Providers"]
 
 DTYPES = {"f32": torch.float32, "f16": torch.float16, "bf16": torch.bfloat16}
 
@@ -228,7 +231,7 @@ class Artifact:
                 if (
                     points[0] != 0
                     or points[-1] != m
-                    or any(a > b for a, b in zip(points, points[1:]))
+                    or any(a > b for a, b in pairwise(points))
                 ):
                     raise ValueError(
                         "offsets must start at 0, end at m, and be monotone"
@@ -255,15 +258,18 @@ class Artifact:
             return out
         if self._panel is not None and self._panel_device != x.device.index:
             raise ValueError("native occupancy was checked on a different MACA device")
-        if self._panel is not None and all(
-            type(t) is torch.Tensor and t.is_contiguous() and not t.requires_grad
-            and not t.is_neg() for t in (x, y, out)
-        ):
-            if self._panel.try_launch(
+        if (
+            self._panel is not None
+            and all(
+                type(t) is torch.Tensor and t.is_contiguous() and not t.requires_grad
+                and not t.is_neg() for t in (x, y, out)
+            )
+            and self._panel.try_launch(
                 x.data_ptr(), y.data_ptr(), out.data_ptr(), torch.cuda.current_stream().cuda_stream
-            ):
-                self.last_route = "maca_mma"
-                return out
+            )
+        ):
+            self.last_route = "maca_mma"
+            return out
         if self.native_mm is not None and out.is_contiguous() and not any(
             t.requires_grad for t in (x, y, out)
         ):
@@ -339,17 +345,21 @@ class Artifact:
         self.last_route = "generated_triton"
         return out
 
+    def panel_preflight(self):
+        """Describe the native image and real occupancy before dispatch, without launching."""
+        if self._panel is None:
+            return None
+        if self._panel_device != torch.cuda.current_device():
+            raise ValueError("native occupancy was checked on a different MACA device")
+        return {
+            "backend": "maca_mma", **self._panel.resources(),
+            "source_sha256": self.manifest["native"]["source_sha256"],
+        }
+
     def resources(self):
         """Return observed compiler metadata after an actual launch."""
         if self.last_route == "maca_mma":
-            return {
-                "device_launch": True,
-                "backend": self.last_route,
-                "binary_sha256": self._panel.binary_sha256,
-                "active_blocks_per_mp": self._panel.active_blocks,
-                "source_sha256": self.manifest["native"]["source_sha256"],
-                "workspace_bytes": 0,
-            }
+            return {"device_launch": True, **self.panel_preflight()}
         if self.last_route == "maca_torch_mm":
             return {"device_launch": True, "backend": self.last_route, "binary_sha256": None}
         binary = self.last_binary

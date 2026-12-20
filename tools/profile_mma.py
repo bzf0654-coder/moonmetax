@@ -13,7 +13,7 @@ SHAPE = (2048, 2048, 2048)
 SAMPLES = 160
 
 
-def task_record(events):
+def task_record(events, expected_resources=None):
     """Accept one complete, single-stream trace of the authorized geometry."""
     kernels = [event for event in events if event.get("cat") == "kernel"]
     if len(kernels) != SAMPLES:
@@ -25,6 +25,12 @@ def task_record(events):
     times = []
     for event in kernels:
         meta = event["args"]
+        if expected_resources is not None and (
+            meta.get("registers per thread") != expected_resources["registers"]
+            or meta["shared memory"] != expected_resources["shared_bytes"]
+            or meta["block"] != [expected_resources["threads"], 1, 1]
+        ):
+            raise ValueError("trace and device image disagree")
         if (
             event["ph"] != "X" or event["name"] != first["name"]
             or meta["grid"] != [8, 13, 1] or meta["block"] != [512, 1, 1]
@@ -72,6 +78,18 @@ def paired_row(report, name):
     return row
 
 
+def check_image(op, expected):
+    """Reject rebuilds and unavailable native routes before any graph preparation."""
+    actual = op.panel_preflight()
+    if (
+        actual is None or actual["active_blocks_per_mp"] <= 0
+        or actual["threads"] != 512 or actual["private_bytes"] != 0
+        or actual["shared_bytes"] != 65536 or not expected.get("device_launch")
+        or {**actual, "device_launch": True} != expected
+    ):
+        raise ValueError("native preflight and paired image must match")
+
+
 def profile_panel(artifact, paired, directory):
     import torch
     from device_validate import Artifact, make_inputs, oracle
@@ -89,6 +107,7 @@ def profile_panel(artifact, paired, directory):
         or op.manifest["native"]["source_sha256"] != expected["source_sha256"]
     ):
         raise ValueError("profile source differs from the paired candidate")
+    check_image(op, expected)
     x, y, _, _ = make_inputs(op, False)
     for key, tensor in (("x", x), ("y", y)):
         if digest(tensor) != paired["snapshots"][key]:
@@ -115,7 +134,7 @@ def profile_panel(artifact, paired, directory):
     trace = directory / "task.trace.json"
     capture.export_chrome_trace(str(trace))
     data = trace.read_bytes()
-    record = task_record(json.loads(data)["traceEvents"])
+    record = task_record(json.loads(data)["traceEvents"], resources)
     torch.testing.assert_close(output.cpu(), reference, atol=0.02, rtol=0.02)
     for key, tensor in (("x", x), ("y", y), ("X", output)):
         if digest(tensor) != paired["snapshots"][key]:

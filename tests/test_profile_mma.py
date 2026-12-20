@@ -6,6 +6,7 @@ import json
 import math
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("profile_mma", ROOT / "tools/profile_mma.py")
@@ -35,6 +36,30 @@ class PanelTraceTests(unittest.TestCase):
         row = profile_mma.task_record([{"cat": "runtime"}, *self.events])
         for key in ("task_us", "tflops", "median_us", "block", "grid", "kernel"):
             self.assertEqual(row[key], self.best[key])
+
+    def test_match_actual_compiled_image_before_replay(self):
+        image = {
+            "threads": 512, "shared_bytes": 65536, "private_bytes": 0, "active_blocks_per_mp": 1,
+            "binary_sha256": self.best["binary_sha256"], "device_sha256": self.best["device_sha256"],
+            "registers": self.best["registers"],
+        }
+        op = SimpleNamespace(panel_preflight=lambda: image)
+        expected = {**image, "device_launch": True}
+        profile_mma.check_image(op, expected)
+        for update in (
+            {"device_sha256": "another device image"}, {"binary_sha256": "another host library"},
+            {"active_blocks_per_mp": 0}, {"device_launch": False}, {"threads": 576},
+        ):
+            with self.assertRaises(ValueError):
+                profile_mma.check_image(op, {**expected, **update})
+        with self.assertRaises(ValueError):
+            profile_mma.check_image(SimpleNamespace(panel_preflight=lambda: None), expected)
+        for event in self.events:
+            event["args"]["registers per thread"] = image["registers"]
+        profile_mma.task_record(self.events, image)
+        self.events[159]["args"]["registers per thread"] += 1
+        with self.assertRaisesRegex(ValueError, "device image"):
+            profile_mma.task_record(self.events, image)
 
     def test_invalid_trace_is_ineligible(self):
         for update in (
