@@ -19,4 +19,4 @@ Documentation = "https://github.com/bzf0654-coder/moonmetax/blob/main/docs/DEMO.
 # Generic PyPI GPU dependencies could replace a working MACA environment.
 
 [tool.setuptools]
-py-modules = ["moonmetax_runtime", "moonmetax_frontend", "moonmetax_providers"]
+py-modules = ["moonmetax_runtime", "moonmetax_frontend", "moonmetax_providers", "moonmetax_maca"]

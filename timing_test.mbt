@@ -11,6 +11,39 @@ test "first five retains cold outliers and weights legs equally" {
   assert_eq(s.speedup, 2.0)
   assert_eq(s.first_c_us, 11.0)
   assert_eq(s.x_drift_fraction, 2.0)
+  assert_eq(s.gain_us, 2.0)
+  assert_eq(s.max_drift_us, 2.0)
+  assert_false(s.passes_drift)
+}
+
+///|
+test "synchronized gate requires a strict win outside either pair's drift" {
+  for n in [5, 20] {
+    let leg = fn(t) { Array::make(n, t) }
+    let stable = @moonmetax.summarize_legs([
+      leg(20.0),
+      leg(16.0),
+      leg(17.0),
+      leg(20.0),
+    ])
+    assert_true(stable.passes_drift)
+    assert_eq(stable.max_drift_us, 1.0)
+    let noisy = @moonmetax.summarize_legs([
+      leg(100.0),
+      leg(16.0),
+      leg(16.0),
+      leg(20.0),
+    ])
+    assert_true(noisy.speedup > 3.0)
+    assert_false(noisy.passes_drift)
+    let slower = @moonmetax.summarize_legs([
+      leg(20.0),
+      leg(17.0),
+      leg(21.0),
+      leg(20.0),
+    ])
+    assert_false(slower.passes_drift)
+  }
 }
 
 ///|

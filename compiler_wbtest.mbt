@@ -201,3 +201,102 @@ test "ragged workload estimates acknowledge unknown active groups" {
   })
   assert_eq(workload(empty).logical_bytes_max, 0.0)
 }
+
+///|
+test "native panel schedule covers every tile once including a partial band" {
+  for rows in [1, 159, 160, 161, 481, 799, 800, 809, 1000, 2048] {
+    for cols in [256, 512, 2048, 3840] {
+      let op = operator({ "kind": "matmul", "m": rows, "n": cols, "k": 192 })
+      assert_true(panel_eligible(op, c500()))
+      let p = matrix_layout(op, c500(), panel_schedule(), [], 8)
+      let visited = Array::make(p.active_tiles, false)
+      let mut area = 0
+      for i in 0..<p.active_tiles {
+        let t = p.tile(i).unwrap()
+        let j = t.first_row / 160 * (cols / 256) + t.first_col / 256
+        assert_false(visited[j])
+        visited[j] = true
+        assert_eq(t.first_row % 160, 0)
+        assert_eq(t.first_col % 256, 0)
+        assert_eq(t.program, i)
+        assert_eq(t.iteration, 0)
+        area += (t.end_row - t.first_row) * (t.end_col - t.first_col)
+      }
+      assert_eq(area, rows * cols)
+      assert_true(p.tile(p.active_tiles) is None)
+    }
+  }
+}
+
+///|
+test "native panel eligibility rejects unsupported geometry and capabilities" {
+  let op = operator({ "kind": "matmul", "m": 321, "n": 512, "k": 64 })
+  assert_false(panel_eligible(op, c550()))
+  let d = c500()
+  assert_true(panel_eligible(op, { ..d, max_block_elements: 40960, }))
+  assert_false(panel_eligible(op, { ..d, max_block_elements: 40959, }))
+  assert_false(panel_eligible(op, { ..d, shared_bytes: 65535, }))
+  assert_false(panel_eligible({ ..op, m: 0, }, d))
+  assert_false(panel_eligible({ ..op, n: 4096, }, d))
+  assert_false(panel_eligible({ ..op, n: 255, }, d))
+  assert_false(panel_eligible({ ..op, k: 96, }, d))
+  assert_false(panel_eligible({ ..op, dtype: F16, }, d))
+  assert_false(panel_eligible({ ..op, kind: Transpose, }, d))
+}
+
+///|
+test "every A value gets one producer and every wave consumes both halves" {
+  for use_xor in [false, true] {
+    let written = Array::make(2560, -1)
+    for t in 0..<512 {
+      for j in 0..<5 {
+        let slot = panel_store_slot(t, j, use_xor)
+        assert_true(slot >= 0 && slot < 2560)
+        assert_eq(written[slot], -1)
+        let row = if j == 4 { 128 + t / 16 } else { j / 2 * 64 + t / 8 }
+        let q = if j == 4 { t % 16 } else { 2 * (t % 8) + j % 2 }
+        written[slot] = 16 * row + q
+      }
+    }
+    for wave in 0..<8 {
+      let seen = Array::make(2560, false)
+      for j in 0..<20 {
+        let (lo, hi) = panel_halves(use_xor, j / 5)
+        assert_true(lo != hi)
+        for lane in 0..<64 {
+          let slot = panel_vector_slot(wave * 64 + lane, j, use_xor)
+          let q = j / 5 * 4 + lane / 16
+          for part in 0..<2 {
+            let row = 32 * (j % 5) + 16 * part + lane % 16
+            let offset = if lo == "xy" { part } else { 1 - part }
+            let value = written[slot + offset]
+            assert_eq(value, row * 16 + q)
+            assert_false(seen[value])
+            seen[value] = true
+          }
+        }
+      }
+      for ok in seen {
+        assert_true(ok)
+      }
+    }
+  }
+}
+
+///|
+test "shared layout demand covers alternative bank and lane widths" {
+  for banks in [32, 64] {
+    for bytes in [4, 8] {
+      for lanes in [8, 16, 32, 64] {
+        for store in [true, false] {
+          let (avg, worst) = panel_demand(true, store, banks, bytes, lanes)
+          assert_eq(avg, 1.0)
+          assert_eq(worst, 1.0)
+        }
+      }
+    }
+  }
+  let (avg, worst) = panel_demand(false, true, 64, 8, 64)
+  assert_eq(avg, 3.6)
+  assert_eq(worst, 4.0)
+}

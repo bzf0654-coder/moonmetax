@@ -15,7 +15,10 @@
 | `block_m/n/k` | 0 为自动。矩阵/转置使用 16–256 的二次幂；map 仅 n 为 128–8192 的二次幂；行算子仅 m 为 1/2/4/8 |
 | `num_warps/num_stages` | 仅矩阵类支持，0 为自动；warp 为 4/8，stage 为 1–4；仍须满足资源估计 |
 | `device` | 可省略，默认为 `metax-c550`。在 C500 上指定 `{"name":"metax-c500"}`，运行时核对设备型号和 warp 宽度 |
-| `implementation` | 默认 `generated_triton`。仅 C500 的 BF16 普通矩阵乘可选 [连续库调用](C500.md) `maca_torch_mm` 或 [双输入整理后调用库](C500_LAYOUT.md) `maca_pack_mm` |
+| `implementation` | 默认 `generated_triton`。仅 C500 的 BF16 普通矩阵乘可选 [连续库调用](C500.md) `maca_torch_mm`、[双输入整理后调用库](C500_LAYOUT.md) `maca_pack_mm` 或 [MoonBit 生成的原生矩阵指令](C500_MMA.md) `maca_mma` |
+| `panel_layout` | 仅 `implementation: maca_mma` 可用。默认 `paired`，实验选项 `xor` 调整 A 的共享内存地址。回退时两者生成相同的 Triton 代码 |
+
+`maca_mma` 的原生分块由 `native.schedule` 描述。输入中的 `block_*`、`scheduling`、`num_warps` 和 `num_stages` 用于 Triton 回退。C500 的 `device.max_block_elements` 编译上限默认为 40,960，C550 保持 32,768。若 C500 显式限制低于 40,960，或 `shared_bytes` 小于 65,536，则仅生成满足资源合同的回退。两种路径均不满足要求时编译报错。`analyze` 按形状和声明能力选择分析对象，真实指针对齐和实际驻留还需要运行时检查。
 
 未知扩展字段由当前编译入口忽略，schema 未禁止；拼错合法字段可能使用默认值，作者应核对 `explain` 的实际形状与合同。重复 JSON 键由 MoonBit 原始 JSON 入口拒绝；已被第三方 JSON 解析器合并的重复键不能靠 schema 恢复。
 

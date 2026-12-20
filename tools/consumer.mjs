@@ -40,7 +40,7 @@ try {
       .map(line => line.trim().split(/\s+/)[0].replaceAll('\\','/'));
     const allowed = [
       'LICENSE','THIRD_PARTY.md','README.mbt.md','moon.mod','moon.pkg','pkg.generated.mbti',
-      'api.mbt','decode.mbt','emit.mbt','matrix.mbt','reference.mbt','schedule.mbt',
+      'api.mbt','decode.mbt','emit.mbt','matrix.mbt','panel.mbt','panel_banks.mbt','reference.mbt','schedule.mbt',
       'timing.mbt','types.mbt','workload.mbt','compiler_wbtest.mbt','numerical_wbtest.mbt',
       'dispatch_test.mbt','timing_test.mbt','cmd/main/main.mbt','cmd/main/moon.pkg','cmd/main/pkg.generated.mbti',
     ];

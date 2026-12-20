@@ -139,6 +139,9 @@ pub struct TimingSummary {
   first_x_us : Double
   c_drift_fraction : Double
   x_drift_fraction : Double
+  gain_us : Double
+  max_drift_us : Double
+  passes_drift : Bool
 }
 pub fn TimingSummary::to_json(Self) -> @json.Json
 

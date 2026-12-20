@@ -32,6 +32,9 @@ async function compile(raw, profile, replay = false) {
   result.compiler_sha256 = compilerHash;
   result.specification = spec;
   result.source_sha256 = digest(result.source);
+  if (result.native?.enabled) {
+    result.native.source_sha256 = digest(result.native_source);
+  }
   result.cache_key = digest(JSON.stringify(canonical({ spec, compilerHash })));
   return result;
 }
@@ -40,11 +43,12 @@ async function save(artifact, folder) {
   const destination = resolve(folder);
   const parent = dirname(destination);
   await mkdir(parent, { recursive: true });
-  const { source, ...manifest } = artifact;
+  const { source, native_source: cpp, ...manifest } = artifact;
   async function verifyExisting() {
     const previous = JSON.parse(await readFile(join(destination, 'manifest.json'), 'utf8'));
     if (JSON.stringify(canonical(previous)) !== JSON.stringify(canonical(manifest)) ||
-        digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256) {
+        digest(await readFile(join(destination, 'kernel.py'))) !== artifact.source_sha256 ||
+        (cpp !== undefined && digest(await readFile(join(destination, 'kernel.cpp'))) !== artifact.native.source_sha256)) {
       throw new Error(`Output already contains a different artifact: ${destination}`);
     }
   }
@@ -53,6 +57,7 @@ async function save(artifact, folder) {
   await mkdir(temporary);
   try {
     await writeFile(join(temporary, 'kernel.py'), source);
+    if (cpp !== undefined) await writeFile(join(temporary, 'kernel.cpp'), cpp);
     await writeFile(join(temporary, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     try { await rename(temporary, destination); }
     catch (error) {
@@ -69,7 +74,8 @@ const usage = `Usage:
   node bin/moonmetax.mjs replay TIMINGS.json
   node bin/moonmetax.mjs --help | --version
 
-compile writes kernel.py and manifest.json; the default is a content-addressed cache.
+compile writes kernel.py, manifest.json and kernel.cpp for eligible maca_mma targets.
+The default output is a content-addressed cache.
 explain prints contracts and schedules without executing device code.
 analyze reports logical tiles, padding and an optimistic bound for supplied anchors.
 replay checks C/X/X/C order, sample counts, precision status and recorded aggregates.
@@ -101,9 +107,10 @@ try {
   if (command === 'compile') {
     const folder = output || join(root, '.moonmetax', 'cache', artifact.cache_key);
     await save(artifact, folder);
-    console.log(JSON.stringify({ ok: true, directory: resolve(folder), cache_key: artifact.cache_key, schedule: artifact.schedule }));
+    console.log(JSON.stringify({ ok: true, directory: resolve(folder), cache_key: artifact.cache_key, schedule: artifact.schedule,
+      schedule_scope: artifact.schedule_scope, native: artifact.native }));
   } else {
-    const { source, ...description } = artifact;
+    const { source, native_source, ...description } = artifact;
     console.log(JSON.stringify(description, null, 2));
   }
 } catch (error) {

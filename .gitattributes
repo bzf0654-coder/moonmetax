@@ -2,9 +2,12 @@
 *.mbt text eol=lf
 *.mbti text eol=lf
 *.mjs text eol=lf
+*.hpp text eol=lf
 *.py text eol=lf
+*.py.txt text eol=lf
 *.sh text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
 .githooks/* text eol=lf
 *.pdf binary
+*.gz binary

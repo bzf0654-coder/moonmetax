@@ -212,6 +212,8 @@ def measure(
         ).hexdigest()
     if snapshot_hashes:
         result["snapshots"] = _fingerprints(x, y, offsets, outputs)
+        if artifact.last_route == "maca_mma" and baseline_artifacts is not None:
+            result["compiled"] = {"C": control.resources(), "X": artifact.resources()}
     # Original numerical contract after timing, with independent CPU reference.
     try:
         reference = oracle(artifact, x, y, offsets)

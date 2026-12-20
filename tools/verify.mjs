@@ -6,6 +6,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { verifyMma } from './verify_mma.mjs';
+import { verifyPanel } from './verify_panel.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -92,6 +94,7 @@ try {
   for (const [suite, expected] of Object.entries({
     eager_timings:12, throughput_timings:6, gemm_tiling_timings:6, index_width_timings:1,
     c500_timings:11, c500_step2:4, c500_layout_timings:19, c500_optimization_timings:18,
+    c500_mma_timings:177,
   })) {
     const audit = JSON.parse(command('replay-' + suite, process.execPath,
       ['bin/moonmetax.mjs','replay','validation/' + suite + '.json']));
@@ -263,7 +266,8 @@ try {
   const winner = optimization.results.find(r => r.artifact === 'U6f');
   assert.equal(winner.baseline_runtime_sha256, packed.runtime);
   assert.equal(winner.compiled.X.pack_binary_sha256, packed.resources.pack_binary_sha256);
-  assert.equal(winner.runtime_sha256, sha(readFileSync(join(root, 'runtime/moonmetax_runtime.py'))));
+  // U6f predates the native compiler backend. Replay its precise runtime.
+  assert.equal(winner.runtime_sha256, sha(readFileSync(join(root, 'validation/c500_u6f_runtime.py.txt'))));
   const wins = [];
   for (const row of optimization.results) {
     const passes = [5,20].every(n => {
@@ -307,6 +311,14 @@ try {
   assert.equal(model.bandwidth_gbs, Math.max(...tasks.filter(r => r.mode === 'copy').map(r => r.GBps)));
   assert.equal(model.roof_us, Math.max(model.compute_us, model.memory_us));
   report.c500 = { examples:c500.suite.length, task_samples:tasks.reduce((n,r)=>n+r.task_us.length,0), roof_us:model.roof_us };
+  const suite = join(run, 'mma-suite');
+  const modelPath = join(run, 'mma-model.cpp');
+  const auditPath = join(run, 'mma-publication.cpp');
+  command('compile-mma-suite', process.execPath, ['tools/build_mma_suite.mjs', suite]);
+  command('emit-mma-model', process.execPath, ['tools/mma_model/emit.mjs', suite, modelPath]);
+  command('audit-mma-model', process.execPath, ['tools/mma_model/audit.mjs', modelPath, auditPath]);
+  report.c500.mma = verifyMma({suite, modelPath, auditPath, history, n1:rechecks.get('N1'), roof:model});
+  report.c500.panel_layout = verifyPanel({command, root, run, suite, auditPath, history});
   command('python-syntax', python, ['-m', 'compileall', '-q', 'runtime', 'tools', 'tests', output, suite500, builds]);
   report.passed = true;
   console.log(`PASS ${report.artifacts.length} generated artifacts with matching source hashes`);
@@ -316,6 +328,8 @@ try {
   console.log('PASS historical C500 contracts, 5200 timing samples, ' + report.c500.task_samples +
     ' prior device tasks and ' + report.c500.layout_calls + ' additional device spans');
   console.log('PASS C500 snapshot corrections, 1280 dense tasks and 800 packed spans');
+  console.log('PASS C500 MMA prototype evidence, 17700 calls, 28320 device events and 11 generated routes');
+  console.log('PASS C500 shared layouts, 114688 CPU offsets and 16 modeled configurations');
   console.log('CPU review passed. GPU execution and performance require separate device validation.');
 } catch (error) {
   report.error = error.message;

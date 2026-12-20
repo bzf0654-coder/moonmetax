@@ -56,7 +56,8 @@ class Artifact:
         implementation = self.manifest["implementation"]
         if implementation != self.spec.get("implementation", "generated_triton"):
             raise ValueError("artifact implementation does not match specification")
-        if implementation in ("maca_torch_mm", "maca_pack_mm"):
+        self._panel = None
+        if implementation in ("maca_torch_mm", "maca_pack_mm", "maca_mma"):
             if (
                 expected != "C500"
                 or self.spec.get("device", {}).get("name") != "metax-c500"
@@ -67,6 +68,11 @@ class Artifact:
                 or self.manifest.get("fallback") != "generated_triton"
             ):
                 raise ValueError(f"{implementation} requires metax-c500 bf16 matmul")
+            if implementation == "maca_mma":
+                from moonmetax_maca import load_panel
+
+                self._panel = load_panel(self.directory, self.manifest, props)
+                self._panel_device = torch.cuda.current_device()
             if implementation == "maca_pack_mm":
                 shape = self.manifest["shape"]
                 m, n, k = (shape[key] for key in ("m", "n", "k"))
@@ -85,7 +91,9 @@ class Artifact:
         sys.modules[name] = module
         module_spec.loader.exec_module(module)
         self.kernel = module.kernel
-        self.native_mm = module.native_mm if implementation != "generated_triton" else None
+        self.native_mm = (
+            module.native_mm if implementation in ("maca_torch_mm", "maca_pack_mm") else None
+        )
         self.pack_pair = module.pack_pair if implementation == "maca_pack_mm" else None
         self._pack_launcher = None
         self.last_route = None
@@ -245,6 +253,17 @@ class Artifact:
         self.last_binary = None
         if out.numel() == 0:
             return out
+        if self._panel is not None and self._panel_device != x.device.index:
+            raise ValueError("native occupancy was checked on a different MACA device")
+        if self._panel is not None and all(
+            type(t) is torch.Tensor and t.is_contiguous() and not t.requires_grad
+            and not t.is_neg() for t in (x, y, out)
+        ):
+            if self._panel.try_launch(
+                x.data_ptr(), y.data_ptr(), out.data_ptr(), torch.cuda.current_stream().cuda_stream
+            ):
+                self.last_route = "maca_mma"
+                return out
         if self.native_mm is not None and out.is_contiguous() and not any(
             t.requires_grad for t in (x, y, out)
         ):
@@ -322,6 +341,15 @@ class Artifact:
 
     def resources(self):
         """Return observed compiler metadata after an actual launch."""
+        if self.last_route == "maca_mma":
+            return {
+                "device_launch": True,
+                "backend": self.last_route,
+                "binary_sha256": self._panel.binary_sha256,
+                "active_blocks_per_mp": self._panel.active_blocks,
+                "source_sha256": self.manifest["native"]["source_sha256"],
+                "workspace_bytes": 0,
+            }
         if self.last_route == "maca_torch_mm":
             return {"device_launch": True, "backend": self.last_route, "binary_sha256": None}
         binary = self.last_binary
@@ -366,7 +394,7 @@ class Artifact:
             self.launch(x, y, offsets, out=output, validate_offsets=False)
 
         # Captured device pointers do not own the original tensor storage.
-        bindings = (x, y, offsets, output)
+        bindings = (self, x, y, offsets, output)
 
         def replay():
             graph.replay()

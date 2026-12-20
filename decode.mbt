@@ -132,9 +132,18 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
     }
   }
   let tag = string_field(value, "kind", "")
+  if field(value, "panel_layout") is Some(_) {
+    if string_field(value, "implementation", "generated_triton") != "maca_mma" {
+      invalid("panel_layout requires maca_mma")
+    }
+    match string_field(value, "panel_layout", "paired") {
+      "paired" | "xor" => ()
+      _ => invalid("panel_layout must be paired or xor")
+    }
+  }
   match string_field(value, "implementation", "generated_triton") {
     "generated_triton" => ()
-    "maca_torch_mm" | "maca_pack_mm" =>
+    "maca_torch_mm" | "maca_pack_mm" | "maca_mma" =>
       if tag != "matmul" ||
         dtype != BF16 ||
         target_device(value).name != "metax-c500" {

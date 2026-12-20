@@ -10,6 +10,9 @@ pub struct TimingSummary {
   first_x_us : Double
   c_drift_fraction : Double
   x_drift_fraction : Double
+  gain_us : Double
+  max_drift_us : Double
+  passes_drift : Bool
 }
 
 ///|
@@ -59,6 +62,10 @@ pub fn summarize_legs(
   let speedup = baseline_us / candidate_us
   let c_drift_fraction = c2 / c1 - 1.0
   let x_drift_fraction = x2 / x1 - 1.0
+  let gain_us = baseline_us - candidate_us
+  let c_drift = (c1 - c2).abs()
+  let x_drift = (x1 - x2).abs()
+  let max_drift_us = if c_drift > x_drift { c_drift } else { x_drift }
   if !speedup.is_finite() ||
     !c_drift_fraction.is_finite() ||
     !x_drift_fraction.is_finite() ||
@@ -73,6 +80,9 @@ pub fn summarize_legs(
     first_x_us: legs[1][0],
     c_drift_fraction,
     x_drift_fraction,
+    gain_us,
+    max_drift_us,
+    passes_drift: gain_us > max_drift_us && x1 < baseline_us && x2 < baseline_us,
   }
 }
 
@@ -94,7 +104,7 @@ fn replay_window(
   windows : Json,
   count : Int32,
   artifact : String,
-) -> Json raise CompileError {
+) -> (Json, Bool) raise CompileError {
   let path = "\{artifact}.windows.\{count}"
   let window = field(windows, count.to_string()).unwrap_or(@json.null)
   let legs = match field(window, "legs") {
@@ -103,6 +113,7 @@ fn replay_window(
   }
   let labels = ["C", "X", "X", "C"]
   let results : Map[String, Json] = Map([])
+  let mut sync_passed = false
   for metric in ["event_interval_us", "synchronized_call_us"] {
     let all_samples = []
     for i, leg in legs {
@@ -130,9 +141,12 @@ fn replay_window(
     check_aggregate(recorded, "C", s.baseline_us, "\{path}.\{metric}")
     check_aggregate(recorded, "X", s.candidate_us, "\{path}.\{metric}")
     check_aggregate(recorded, "speedup", s.speedup, "\{path}.\{metric}")
+    if metric == "synchronized_call_us" {
+      sync_passed = s.passes_drift
+    }
     results[metric] = s.to_json()
   }
-  Json::object(results)
+  (Json::object(results), sync_passed)
 }
 
 ///|
@@ -163,10 +177,23 @@ pub fn replay(report : Json) -> Json raise CompileError {
           invalid("\{name} missing successful post-timing checks")
         }
         let windows = field(record, "windows").unwrap_or(@json.null)
+        let (first5, five_ok) = replay_window(windows, 5, name)
+        let (first20, twenty_ok) = replay_window(windows, 20, name)
+        let both = five_ok && twenty_ok
+        match field(record, "both_windows_pass") {
+          None => ()
+          Some(True) if both => ()
+          Some(False) if !both => ()
+          _ =>
+            invalid(
+              "\{name}.both_windows_pass disagrees with synchronized legs",
+            )
+        }
         results[name] = {
           "status": "measured",
-          "first5": replay_window(windows, 5, name),
-          "first20": replay_window(windows, 20, name),
+          "first5": first5,
+          "first20": first20,
+          "both_windows_pass": both,
         }
         measured += 1
       }

@@ -94,9 +94,10 @@ pub fn c550() -> Device {
 }
 
 ///|
-/// C500 capabilities checked against MACA 3.5 and a full 104 MP device.
+/// The 512-thread native panel holds 160 * 256 FP32 accumulators.
+/// This is a compiler tile limit. Hardware occupancy is checked separately.
 pub fn c500() -> Device {
-  { ..c550(), name: "metax-c500", }
+  { ..c550(), name: "metax-c500", max_block_elements: 40960, }
 }
 
 ///|
