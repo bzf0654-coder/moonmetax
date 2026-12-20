@@ -10,9 +10,11 @@ const faults = ['duplicate', 'unpublished', 'padding'];
 if (!input || !output || process.argv.length > 5 || (fault && !faults.includes(fault))) {
   throw Error('Usage: node tools/mma_model/audit.mjs MODEL.cpp CHECKED.cpp [duplicate|unpublished|padding]');
 }
-const path = join(dirname(fileURLToPath(import.meta.url)), 'publication.hpp');
-const header = readFileSync(path, 'utf8').replaceAll('\r\n','\n');
 let program = readFileSync(input, 'utf8').replaceAll('\r\n','\n');
+const triple = program.includes('Panel shared[3];');
+const path = join(dirname(fileURLToPath(import.meta.url)),
+  triple ? 'publication_triple.hpp' : 'publication.hpp');
+const header = readFileSync(path, 'utf8').replaceAll('\r\n','\n');
 function edit(from, to) {
   const before = program;
   program = program.replace(from, to);
@@ -20,11 +22,12 @@ function edit(from, to) {
 }
 
 edit('inline thread_local Limits region;', '$&\n' + header);
-edit('Panel shared[2];', '$&\n        PublicationAudit tracker(shared); audit=&tracker;');
+if (triple) edit('Panel shared[3];', '$&\n        PublicationAudit tracker(shared,k/64); audit=&tracker;');
+else edit('Panel shared[2];', '$&\n        PublicationAudit tracker(shared); audit=&tracker;');
 edit('state.resume();', 'tracker.lane=i;state.resume();');
 edit('}else barriers++;', '}else { tracker.publish(); barriers++; }');
 edit('for(auto h:lanes)h.destroy();', 'tracker.finish(); audit=nullptr;\n        $&');
-edit(/(panels\[\w+\]\.v\[[^\n;]+?\.data\[[^\n;]+?\])=([^;\n]+);/g, 'audit->put(&$1,$2);');
+edit(/(panels\[[^\]\n]+\]\.v\[[^\n;]+?\.data\[[^\n;]+?\])=([^;\n]+);/g, 'audit->put(&$1,$2);');
 edit(/\*reinterpret_cast<Pair\*>\((mem\+wb[^;\n]+?)\)=([^;\n]+);/g, 'audit->put($1,$2);');
 edit(/__builtin_memcpy\(&(\w+),(&panels\[[^;\n]+?),sizeof\(Quad\)\);/g, '$1=audit->get($2);');
 edit(/\*reinterpret_cast<const Quad\*>\((mem\+rb[^;\n]+?)\);/g, 'audit->get($1);');
@@ -36,7 +39,8 @@ for (const line of panel.split('\n')) {
 }
 if (fault === 'duplicate') edit(/audit->put\(&panels[^;\n]+;/, '$& $&');
 if (fault === 'unpublished') edit('co_yield Event{{},{},nullptr,__LINE__};', '');
-if (fault === 'padding') edit(/audit->get\(&panels[^;\n]+;/, 'audit->get(reinterpret_cast<const char*>(panels)+20480);');
+if (fault === 'padding') edit(/audit->get\(&panels[^;\n]+;/,
+  'audit->get(reinterpret_cast<const char*>(panels)+' + (triple ? 61440 : 20480) + ');');
 writeFileSync(output, program, {flag:'wx'});
 console.log(JSON.stringify({reads:panel.split('audit->get(').length-1,
   writes:panel.split('audit->put(').length-1, fault:fault ?? null}));

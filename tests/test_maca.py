@@ -46,7 +46,7 @@ class PanelTests(unittest.TestCase):
         self.run_kernel = Mock(return_value=0)
         self.handle = SimpleNamespace(resident_blocks=Mock(return_value=1))
         compiler = patch.object(maca, "_compile", return_value=(
-            self.handle, self.run_kernel, {"binary_sha256": "binary"}
+            self.handle, self.run_kernel, {"binary_sha256": "binary", "shared_bytes": 65536}
         ))
         self.compile = compiler.start()
         self.addCleanup(compiler.stop)
@@ -78,6 +78,50 @@ class PanelTests(unittest.TestCase):
             panel = maca.load_panel(self.path, contract(), self.props)
             self.assertFalse(panel.try_launch(1024, 2048, 3072, 37))
         self.run_kernel.assert_not_called()
+
+    def test_three_page_contract_and_shared_limits(self):
+        meta = contract()
+        spec, native = meta["specification"], meta["native"]
+        spec["implementation"] = meta["implementation"] = "maca_mma"
+        native["panel_layout"] = "paired"
+        for name in ("triple", "triple_prefetch"):
+            spec["panel_pipeline"] = name
+            with self.assertRaisesRegex(ValueError, "pipeline"):
+                maca.load_panel(self.path, meta, self.props)
+            native["panel_pipeline"] = name
+            native["schedule"].update(shared_estimate_bytes=61440, num_stages=3)
+            self.props.shared_memory_per_block = 61439
+            self.assertIsNone(maca.load_panel(self.path, meta, self.props))
+            self.props.shared_memory_per_block = 61440
+            self.compile.return_value[2]["shared_bytes"] = 65536
+            with self.assertWarnsRegex(RuntimeWarning, "compiled shared memory"):
+                self.assertIsNone(maca.load_panel(self.path, meta, self.props))
+            for size in (20480, 61440):
+                self.compile.return_value[2]["shared_bytes"] = size
+                panel = maca.load_panel(self.path, meta, self.props)
+                self.assertEqual(panel.resources()["panel_pipeline"], name)
+                self.assertEqual(preflight.check_pipeline(meta, panel.resources()), name)
+            for changed in ({"shared_bytes": 61441}, {"panel_pipeline": "double"}):
+                with self.assertRaises(ValueError):
+                    preflight.check_pipeline(meta, {**panel.resources(), **changed})
+        self.compile.return_value[2]["shared_bytes"] = 20480
+        with self.assertRaises(maca.ImageError):
+            maca._Panel((2048, 2048, 2048), b"test", "triple")
+        self.run_kernel.assert_not_called()
+
+    def test_reject_three_pages_on_xor_pack_unknown_or_inconsistent_schedule(self):
+        for name, layout, impl in (
+            ("triple", "xor", "maca_mma"), ("triple_prefetch", "paired", "maca_pack_mma"),
+            (None, "paired", "maca_mma"), ("other", "paired", "maca_mma"),
+            ("triple", "paired", "maca_mma"),  # unchanged two-page schedule
+        ):
+            meta = contract()
+            meta["implementation"] = impl
+            meta["specification"].update(implementation=impl, panel_layout=layout, panel_pipeline=name)
+            meta["native"].update(panel_layout=layout, panel_pipeline=name)
+            with self.assertRaisesRegex(ValueError, "pipeline|contract"):
+                maca.load_panel(self.path, meta, self.props)
+        self.compile.assert_not_called()
 
     def test_preflight_requires_real_residency_and_never_calls_launch(self):
         entry = [self.path.name, 16, 256, 64, True]

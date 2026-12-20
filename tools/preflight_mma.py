@@ -7,6 +7,30 @@ import traceback
 from pathlib import Path
 
 
+def check_pipeline(meta, native):
+    name = meta["native"].get("panel_pipeline", "double")
+    if (
+        name not in ("double", "triple", "triple_prefetch")
+        or meta["specification"].get("panel_pipeline", "double") != name
+        or (name != "double" and (
+            meta["implementation"] != "maca_mma" or meta["native"]["panel_layout"] != "paired"
+        ))
+    ):
+        raise ValueError("invalid panel pipeline")
+    size, stages = (65536, 2) if name == "double" else (61440, 3)
+    schedule = meta["native"]["schedule"]
+    if schedule["shared_estimate_bytes"] != size or schedule["num_stages"] != stages:
+        raise ValueError("pipeline and schedule disagree")
+    if native is not None:
+        actual = native["shared_bytes"]
+        if (
+            native.get("panel_pipeline", "double") != name or not 0 < actual <= size
+            or (all(meta["shape"][k] == 2048 for k in ("m", "n", "k")) and actual != size)
+        ):
+            raise ValueError("pipeline and compiled resources disagree")
+    return name
+
+
 def check(directory, entry, factory):
     name, m, n, k, enabled = entry
     folder = directory / name
@@ -32,6 +56,7 @@ def check(directory, entry, factory):
         raise ValueError("unexpected native kernel on fallback geometry")
     return {
         "name": name, "shape": [m, n, k], "layout": meta["native"]["panel_layout"],
+        "pipeline": check_pipeline(meta, native),
         "device_launch": False, "native": native, "passed": True,
     }
 

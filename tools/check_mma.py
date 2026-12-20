@@ -12,6 +12,7 @@ import traceback
 from pathlib import Path
 
 from device_validate import Artifact, make_inputs, oracle, run, torch
+from preflight_mma import check_pipeline
 
 
 def close(actual, expected):
@@ -77,6 +78,7 @@ def validate(directory, enabled):
     meta = native.manifest
     assert meta["implementation"] in ("maca_mma", "maca_pack_mma")
     assert meta["native"]["enabled"] is enabled
+    record["panel_pipeline"] = check_pipeline(meta, dense["resources"] if enabled else None)
     if meta["shape"]["m"] == 0:
         assert not any(row["resources"]["device_launch"] for row in record["checks"])
         return record
@@ -99,7 +101,6 @@ def validate(directory, enabled):
         assert resources["active_blocks_per_mp"] > 0
         assert resources["threads"] == 512 and resources["max_block_size"] >= 512
         assert resources["device_sha256"] and resources["private_bytes"] == 0
-        assert 0 < resources["shared_bytes"] <= 65536
         assert resources["binary_sha256"] and resources["workspace_bytes"] == 0
         record["panel"] = check_panel(native)
     return record

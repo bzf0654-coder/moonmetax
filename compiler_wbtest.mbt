@@ -245,6 +245,45 @@ test "native panel eligibility rejects unsupported geometry and capabilities" {
 }
 
 ///|
+test "paired triple buffers fit at exactly 60 KiB and keep the same CTA" {
+  let op = operator({ "kind": "matmul", "m": 161, "n": 512, "k": 448 })
+  let d = c500()
+  for pipeline in [TripleBuffer, TriplePrefetch] {
+    assert_false(panel_eligible(op, { ..d, shared_bytes: 61439, }, pipeline~))
+    assert_true(panel_eligible(op, { ..d, shared_bytes: 61440, }, pipeline~))
+    assert_false(panel_eligible({ ..op, k: 449, }, d, pipeline~))
+    let s = panel_schedule(pipeline~)
+    assert_eq(s.stages, 3)
+    assert_eq(s.warps, 8)
+    assert_eq(s.shared_estimate, 61440)
+  }
+}
+
+///|
+test "publication count agrees with one and two page phase search" {
+  // One page can follow either group size. Two pages can only follow one.
+  let one = Array::make(4097, 9999)
+  let two = Array::make(4097, 9999)
+  fn least(i : Int32) -> Int32 {
+    if one[i] < two[i] {
+      one[i]
+    } else {
+      two[i]
+    }
+  }
+  one[0] = 0
+  two[0] = 0
+  for n in 1..<4097 {
+    one[n] = 1 + least(n - 1)
+    if n >= 2 {
+      two[n] = 1 + one[n - 2]
+    }
+    assert_eq(panel_publications(n, true), least(n))
+    assert_eq(panel_publications(n, false), n)
+  }
+}
+
+///|
 test "every A value gets one producer and every wave consumes both halves" {
   for use_xor in [false, true] {
     let written = Array::make(2560, -1)

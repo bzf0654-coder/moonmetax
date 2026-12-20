@@ -211,6 +211,7 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
   let implementation = string_field(spec, "implementation", "generated_triton")
   let packed_panel = implementation == "maca_pack_mma"
   let panel = implementation == "maca_mma" || packed_panel
+  let pipeline = panel_pipeline(spec)
   let device = target_device(spec)
   if (!panel && implementation != "generated_triton") ||
     (packed_panel && op.m > 0 && !panel_eligible(op, device)) {
@@ -223,8 +224,8 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
   check_rates(bw, rate)
   let offset_bytes = int_field(profile, "offset_bytes", 8)
   let fallback = plan(op, device)
-  let schedule = if panel && panel_eligible(op, device) {
-    panel_schedule()
+  let schedule = if panel && panel_eligible(op, device, pipeline~) {
+    panel_schedule(pipeline~)
   } else {
     fallback
   }
@@ -301,6 +302,7 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
     "note": "Logical matrix model only. Excludes launch, synchronization, nonlinear epilogues and repeated traffic.",
   }
   if schedule.mode == "maca_mma" && report is Object(fields) {
+    fields["panel_traffic"] = panel_traffic(op, pipeline)
     fields["panel_banks"] = panel_bank_model(
       string_field(spec, "panel_layout", "paired"),
     )

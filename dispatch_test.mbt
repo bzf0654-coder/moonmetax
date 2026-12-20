@@ -323,6 +323,63 @@ test "packed panel empty shape has no stages or scratch, incomplete shape uses t
 }
 
 ///|
+test "three pages change publications without changing matrix work" {
+  for pipeline in ["triple", "triple_prefetch"] {
+    let spec : Json = {
+      "kind": "matmul",
+      "device": { "name": "metax-c500", "shared_bytes": 61440 },
+      "implementation": "maca_mma",
+      "panel_pipeline": pipeline,
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+    }
+    let build = @moonmetax.compile(spec)
+    assert_true(
+      build
+      is {
+        "native": {
+          "enabled": true,
+          "grid": [8, 13],
+          "schedule": { "shared_estimate_bytes": 61440, "num_stages": 3, .. },
+          ..
+        },
+        "device_validation": "pending",
+        ..
+      },
+    )
+    let report = @moonmetax.analyze(spec, {
+      "bandwidth_gbs": 1500,
+      "matrix_tflops": 220,
+    })
+    assert_true(
+      report
+      is {
+        "min_bytes": 25165824,
+        "active_tiles": 104,
+        "panel_traffic": {
+          "shared_pages": 3,
+          "page_stride_bytes": 20480,
+          "steps_per_block": 32,
+          "publications_per_block": 21,
+          "total_publications": 2184,
+          "mma_per_wave": 2560,
+          "wave_mma_instructions": 2129920,
+          "a_load_bytes": 68157440,
+          "b_load_bytes": 109051904,
+          "output_store_bytes": 8388608,
+          "shared_store_bytes": 68157440,
+          "shared_load_bytes": 545259520,
+          "measured": false,
+          ..
+        },
+        ..
+      },
+    )
+  }
+}
+
+///|
 test "transposed loads use complete tiles or masked tails and keep explicit hints" {
   let result = @moonmetax.compile({
     "device": { "name": "metax-c500" },

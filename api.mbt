@@ -91,11 +91,14 @@ pub fn compile(value : Json) -> Json raise CompileError {
     fields["fallback"] = "generated_triton"
     fields["schedule_scope"] = "fallback"
     if panel {
-      let enabled = panel_eligible(op, device)
+      let pipeline = panel_pipeline(value)
+      let enabled = panel_eligible(op, device, pipeline~)
       let layout = string_field(value, "panel_layout", "paired")
-      fields["native"] = panel_manifest(op, enabled, layout)
+      fields["native"] = panel_manifest(op, enabled, layout, pipeline)
       if enabled {
-        fields["native_source"] = @json.to_json(emit_panel(op, layout == "xor"))
+        fields["native_source"] = @json.to_json(
+          emit_panel(op, layout == "xor", pipeline),
+        )
       }
     }
     if packed {

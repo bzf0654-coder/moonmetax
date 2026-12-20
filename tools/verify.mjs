@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { verifyMma } from './verify_mma.mjs';
 import { verifyPanel } from './verify_panel.mjs';
+import { verifyPipeline } from './verify_pipeline.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -319,6 +320,7 @@ try {
   command('audit-mma-model', process.execPath, ['tools/mma_model/audit.mjs', modelPath, auditPath]);
   report.c500.mma = verifyMma({suite, modelPath, auditPath, history, n1:rechecks.get('N1'), roof:model});
   report.c500.panel_layout = verifyPanel({command, root, run, suite, auditPath, history});
+  report.c500.pipelines = verifyPipeline({command, run, history});
   const packedSuite = join(run, 'packed-mma-suite');
   command('compile-packed-mma', process.execPath, ['tools/build_mma_suite.mjs', packedSuite, '--pack']);
   report.c500.packed_panel = JSON.parse(command('audit-packing', python,
@@ -367,7 +369,8 @@ try {
   console.log('PASS C500 snapshot corrections, 1280 dense tasks and 800 packed spans');
   console.log('PASS C500 MMA prototype evidence, 17700 calls, 28320 device events and 11 generated routes');
   console.log('PASS C500 shared layouts, 114688 CPU offsets and 16 modeled configurations');
-    console.log('PASS packed panel, 18 CPU layouts, 6 rejected faults and archived full-shape checksums');
+  console.log('PASS three-page pipelines, 28 generated routes and archived CPU checksums');
+  console.log('PASS packed panel, 18 CPU layouts, 6 rejected faults and archived full-shape checksums');
   console.log('CPU review passed. GPU execution and performance require separate device validation.');
 } catch (error) {
   report.error = error.message;

@@ -8,6 +8,8 @@ MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及�
 
 实验选项 [`maca_pack_mma`](docs/C500_PACKED_PANEL.md) 让双隔列输入在同一条流上先整理，再使用编译器生成的矩阵乘面板。已在 CPU 上核对 2048³ 快照和 18 种边界布局，尚无这条组合路径的设备成绩。
 
+连续输入还可试用[三页调度](docs/C500_MMA.md#三页调度)。在 2048³ 上，每块共享内存从 64 KiB 降到 60 KiB，块内发布屏障从 32 次减至 21 次。两种预取时点均通过 CPU 模型检查，实际设备耗时待测。
+
 当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
 
 [验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.2.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) · [双平台 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [初审材料](docs/SUBMISSION.md)

@@ -34,6 +34,12 @@ for (const [index, [name, m, n, k, enabled]] of cases.entries()) {
   const bytes = readFileSync(join(path, 'kernel.cpp'));
   assert.equal(sha(bytes), manifest.native.source_sha256, 'stale native source for ' + name);
   const src = bytes.toString('utf8');
+  const pipeline = manifest.native.panel_pipeline ?? 'double';
+  assert.ok(['double','triple','triple_prefetch'].includes(pipeline));
+  const pages = pipeline === 'double' ? 2 : 3;
+  assert.ok(src.includes('    __shared__ Panel panels[' + pages + '];'));
+  assert.equal(manifest.native.schedule.num_stages, pages);
+  assert.equal(manifest.native.schedule.shared_estimate_bytes, pages === 2 ? 65536 : 61440);
   const end = src.indexOf('extern "C" int launch(');
   assert.ok(end > 0 && src.slice(end).includes('constexpr int M=' + m + ', N=' + n + ', K=' + k + ';'));
   if (source.length) assert.ok(src.slice(0, end) === source[0], 'inconsistent device body: ' + name);
@@ -55,7 +61,7 @@ const round = cut('__device__ __forceinline__ unsigned quantize', 'template<int 
 const translated = cut('template<int m, int n, int k>')
   .replace('__global__ void panel_mm', 'Lane panel_mm')
   .replace('BF* __restrict__ c) {', 'BF* __restrict__ c,Dim blockIdx,Dim threadIdx,Panel *panels) {')
-  .replace('    __shared__ Panel panels[2];', '')
+  .replace(/    __shared__ Panel panels\[[23]\];/, '')
   .replace('reinterpret_cast<unsigned char*>(&panels)', 'reinterpret_cast<unsigned char*>(panels)')
   .replace(/^ *#pragma unroll.*\n/gm, '')
   .replace(/asm volatile\(";"[^;]*\);/g, '')
@@ -72,9 +78,15 @@ if (fault === 'wrong_byte') code = code.replace('0x01000504u', '0x03020706u');
 if (fault === 'missing_store') code = code.replace(/store_if<-n>\(base\+0\*n.*$/m, ';');
 if (fault === 'wrong_page') code = code.replace('mem+rb1+0', 'mem+rb1+1024');
 if (fault && code === translated) throw Error('could not inject ' + fault);
+let runner = text(join(dir, 'runner.hpp')).trimEnd();
+if (body.includes('__shared__ Panel panels[3];')) {
+  runner = runner.replace('Panel shared[2];', 'static_assert(sizeof(Panel)==20480); Panel shared[3];')
+    .replace('barriers!=k/64', 'barriers!=(2*(k/64)+1)/3');
+  assert.ok(runner.includes('Panel shared[3];') && runner.includes('barriers!=(2*(k/64)+1)/3'));
+}
 const model = [
   text(join(dir, 'lane.hpp')).trimEnd(), '', types, round, code, '',
-  text(join(dir, 'runner.hpp')).trimEnd(), '', 'int main(int argc,char** argv){',
+  runner, '', 'int main(int argc,char** argv){',
   'if(argc!=2)return 81;', 'switch(std::atoi(argv[1])) {', ...targets, 'default:return 82;}}', '',
 ].join('\n');
 writeFileSync(output, model, {flag:'wx'});

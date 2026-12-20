@@ -61,7 +61,32 @@ class PanelTraceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "device image"):
             profile_mma.task_record(self.events, image)
 
+    def test_triple_trace_requires_its_paired_pipeline_and_matching_resources(self):
+        image = {
+            "threads": 512, "shared_bytes": 61440, "private_bytes": 0, "active_blocks_per_mp": 1,
+            "registers": 99, "panel_pipeline": "triple",
+        }
+        op = SimpleNamespace(panel_preflight=lambda: image)
+        expected = {**image, "device_launch": True}
+        profile_mma.check_image(op, expected, pipeline="triple")
+        for event in self.events:
+            event["args"].update({"shared memory": 61440, "registers per thread": 99})
+        profile_mma.task_record(self.events, image, pipeline="triple")
+        for name in ("double", "triple_prefetch", "other"):
+            with self.assertRaises(ValueError):
+                profile_mma.check_image(op, expected, pipeline=name)
+            with self.assertRaises(ValueError):
+                profile_mma.task_record(self.events, image, pipeline=name)
+        with self.assertRaises(ValueError):
+            profile_mma.task_record(self.events, pipeline="triple")
+        self.events[79]["args"]["shared memory"] = 65536
+        with self.assertRaises(ValueError):
+            profile_mma.task_record(self.events, image, pipeline="triple")
+
     def test_invalid_trace_is_ineligible(self):
+        for category in ("gpu_memcpy", "gpu_memset"):
+            with self.assertRaises(ValueError):
+                profile_mma.task_record([*self.events, {"cat": category}])
         for update in (
             {"grid": [13, 8, 1]}, {"block": [576, 1, 1]}, {"shared memory": 0},
             {"stream": 5}, {"context": 1}, {"device": 1}, {"correlation": 0},

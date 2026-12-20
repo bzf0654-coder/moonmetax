@@ -132,6 +132,7 @@ pub fn decode_operator(value : Json) -> Operator raise CompileError {
     }
   }
   let tag = string_field(value, "kind", "")
+  ignore(panel_pipeline(value))
   if field(value, "panel_layout") is Some(_) {
     match string_field(value, "implementation", "generated_triton") {
       "maca_mma" | "maca_pack_mma" => ()

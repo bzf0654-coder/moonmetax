@@ -43,8 +43,21 @@ def check_windows(row, *, require_routes=False):
                 raise ValueError("timing summary differs from individual samples")
 
 
-def task_record(events, expected_resources=None):
+def shared_size(pipeline):
+    if pipeline == "double":
+        return 65536
+    if pipeline in ("triple", "triple_prefetch"):
+        return 61440
+    raise ValueError("unknown panel pipeline")
+
+
+def task_record(events, expected_resources=None, *, pipeline="double"):
     """Accept one complete, single-stream trace of the authorized geometry."""
+    shared = shared_size(pipeline)
+    if (expected_resources or {}).get("panel_pipeline", "double") != pipeline:
+        raise ValueError("pipeline and device image disagree")
+    if any(event.get("cat") in ("gpu_memcpy", "gpu_memset") for event in events):
+        raise ValueError("unexpected copy or fill in a native-only trace")
     kernels = [event for event in events if event.get("cat") == "kernel"]
     if len(kernels) != SAMPLES:
         raise ValueError("expected exactly 160 native kernels")
@@ -64,7 +77,7 @@ def task_record(events, expected_resources=None):
         if (
             event["ph"] != "X" or event["name"] != first["name"]
             or meta["grid"] != [8, 13, 1] or meta["block"] != [512, 1, 1]
-            or meta["shared memory"] != 65536
+            or meta["shared memory"] != shared
             or any(meta[k] != first["args"][k] for k in ("stream", "context", "device"))
         ):
             raise ValueError("kernel, geometry or stream changed")
@@ -88,28 +101,36 @@ def paired_row(report, name):
         raise ValueError("expected one paired record for this artifact")
     row = records[0]
     spec = row["specification"]
+    pipeline = spec.get("panel_pipeline", "double")
+    shared = shared_size(pipeline)
+    candidate = row["compiled"]["X"]
     if (
         row["status"] != "measured" or row["precision_after_timing"] != "passed_3_repeats"
         or row["route"] != "maca_mma" or row["layout"] != "contiguous"
         or row["execution_mode"] != "captured_graph_both"
         or not row["baseline"].startswith("artifact:")
         or row["compiled"]["C"]["backend"] != "maca_torch_mm"
-        or row["compiled"]["X"]["backend"] != "maca_mma"
+        or candidate["backend"] != "maca_mma" or spec.get("implementation") != "maca_mma"
+        or candidate.get("panel_pipeline", "double") != pipeline
+        or (pipeline != "double" and (
+            spec.get("panel_layout", "paired") != "paired" or candidate.get("shared_bytes") != shared
+        ))
         or spec["dtype"] != "bf16" or spec["device"]["name"] != "metax-c500"
         or tuple(spec[key] for key in ("m", "n", "k")) != SHAPE
     ):
         raise ValueError("expected C500 BF16 paired dense panel and native control")
-    check_windows(row)
+    check_windows(row, require_routes=pipeline != "double")
     return row
 
 
-def check_image(op, expected):
+def check_image(op, expected, *, pipeline="double"):
     """Reject rebuilds and unavailable native routes before any graph preparation."""
     actual = op.panel_preflight()
     if (
         actual is None or actual["active_blocks_per_mp"] <= 0
         or actual["threads"] != 512 or actual["private_bytes"] != 0
-        or actual["shared_bytes"] != 65536 or not expected.get("device_launch")
+        or actual.get("panel_pipeline", "double") != pipeline
+        or actual["shared_bytes"] != shared_size(pipeline) or not expected.get("device_launch")
         or {**actual, "device_launch": True} != expected
     ):
         raise ValueError("native preflight and paired image must match")
@@ -153,7 +174,8 @@ def profile_panel(artifact, paired, directory):
         or op.manifest["native"]["source_sha256"] != expected["source_sha256"]
     ):
         raise ValueError("profile source differs from the paired candidate")
-    check_image(op, expected)
+    pipeline = paired["specification"].get("panel_pipeline", "double")
+    check_image(op, expected, pipeline=pipeline)
     x, y, _, _ = make_inputs(op, False)
     for key, tensor in (("x", x), ("y", y)):
         if digest(tensor) != paired["snapshots"][key]:
@@ -163,10 +185,10 @@ def profile_panel(artifact, paired, directory):
     resources = op.resources()
     if op.last_route != "maca_mma" or resources["active_blocks_per_mp"] < 1:
         raise ValueError("native panel required, refusing to time a fallback")
-    if resources["binary_sha256"] != expected["binary_sha256"]:
+    if resources != expected:
         raise ValueError("profile and paired native binaries differ")
     output, data = capture_trace(replay, directory)
-    record = task_record(json.loads(data)["traceEvents"], resources)
+    record = task_record(json.loads(data)["traceEvents"], resources, pipeline=pipeline)
     torch.testing.assert_close(output.cpu(), reference, atol=0.02, rtol=0.02)
     for key, tensor in (("x", x), ("y", y), ("X", output)):
         if digest(tensor) != paired["snapshots"][key]:

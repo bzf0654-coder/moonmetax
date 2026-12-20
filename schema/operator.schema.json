@@ -12,6 +12,7 @@
     "dtype": {"enum": ["f32", "f16", "bf16"], "default": "bf16"},
     "implementation": {"enum": ["generated_triton", "maca_torch_mm", "maca_pack_mm", "maca_mma", "maca_pack_mma"], "default": "generated_triton"},
     "panel_layout": {"enum": ["paired", "xor"], "description": "A shared-memory layout for maca_mma and maca_pack_mma. The paired layout is the default. xor is experimental."},
+    "panel_pipeline": {"enum": ["double", "triple", "triple_prefetch"], "description": "Shared A schedule for maca_mma. The two three-page variants are experimental."},
     "m": {"$ref": "#/$defs/extent", "default": 1},
     "n": {"$ref": "#/$defs/positiveExtent", "default": 1},
     "k": {"$ref": "#/$defs/positiveExtent", "default": 1},
@@ -28,6 +29,14 @@
     "device": {"$ref": "#/$defs/device"}
   },
   "allOf": [
+    {
+      "if": {"required": ["panel_pipeline"]},
+      "then": {"required": ["implementation"], "properties": {"implementation": {"const": "maca_mma"}}}
+    },
+    {
+      "if": {"required": ["panel_pipeline"], "properties": {"panel_pipeline": {"enum": ["triple", "triple_prefetch"]}}},
+      "then": {"properties": {"panel_layout": {"const": "paired"}}}
+    },
     {
       "if": {"required": ["panel_layout"]},
       "then": {"required": ["implementation"], "properties": {"implementation": {"enum": ["maca_mma", "maca_pack_mma"]}}}

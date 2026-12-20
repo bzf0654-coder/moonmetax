@@ -127,7 +127,8 @@ class PackedPanelTests(unittest.TestCase):
         import moonmetax_maca as maca
         rt = module_at("packed_runtime", RUNTIME / "moonmetax_runtime.py")
         with patch.object(maca, "_compile", return_value=(
-            self.handle, self.run_panel, {"binary_sha256": "panel", "private_bytes": 0}
+            self.handle, self.run_panel,
+            {"binary_sha256": "panel", "private_bytes": 0, "shared_bytes": 65536}
         )):
             self.panel = maca._Panel((16, 256, 64), b"test")
         self.loader = patch.object(maca, "load_panel", return_value=self.panel)

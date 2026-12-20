@@ -71,6 +71,49 @@ test('C500 XOR changes only the native panel and reports modeled bank demand', a
   assert.equal(fallback.panel_banks, undefined);
 });
 
+test('C500 panel pipeline selection changes only the native schedule and identity', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'moonmetax-'));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const input = join(dir, 'spec.json');
+  const base = JSON.parse(await readFile('benchmarks/c500_mma.json', 'utf8'));
+  const manifests = [];
+  for (const pipeline of [undefined, 'double', 'triple', 'triple_prefetch']) {
+    const triple = pipeline?.startsWith('triple') ?? false;
+    await writeFile(input, JSON.stringify({...base, panel_pipeline:pipeline}));
+    const compiled = await run(['explain', input]);
+    assert.equal(compiled.status, 0, compiled.stderr);
+    const meta = JSON.parse(compiled.stdout);
+    assert.equal(meta.native.panel_pipeline, pipeline ?? 'double');
+    assert.equal(meta.native.schedule.num_stages, triple ? 3 : 2);
+    assert.equal(meta.native.schedule.shared_estimate_bytes, triple ? 61440 : 65536);
+    assert.equal(meta.device_validation, 'pending');
+    const model = JSON.parse((await run(['analyze',input,'profiles/c500_bf16.json'])).stdout);
+    assert.equal(model.panel_traffic.publications_per_block, triple ? 21 : 32);
+    assert.equal(model.panel_traffic.global_operand_bytes, 185597952);
+    assert.equal(model.panel_traffic.measured, false);
+    manifests.push(meta);
+  }
+  assert.equal(manifests[0].native.source_sha256, manifests[1].native.source_sha256);
+  assert.equal(new Set(manifests.map(m => m.native.source_sha256)).size, 3);
+  assert.equal(new Set(manifests.map(m => m.source_sha256)).size, 1);
+  assert.equal(new Set(manifests.slice(1).map(m => m.cache_key)).size, 3);
+  for (const change of [{panel_pipeline:null}, {panel_pipeline:true}, {panel_pipeline:'single'},
+    {panel_layout:'xor'}, {implementation:'maca_pack_mma'}, {implementation:'generated_triton'}]) {
+    await writeFile(input, JSON.stringify({...base, panel_pipeline:'triple', ...change}));
+    const result = await run(['explain', input]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /panel_pipeline|three-page/);
+  }
+  for (const change of [{k:63}, {n:5120}, {device:{...base.device, shared_bytes:61439}}]) {
+    await writeFile(input, JSON.stringify({...base,panel_pipeline:'triple_prefetch', ...change}));
+    const meta = JSON.parse((await run(['explain', input])).stdout);
+    assert.equal(meta.native.enabled, false);
+    assert.equal(meta.native.source_sha256, undefined);
+    const model = JSON.parse((await run(['analyze', input, 'profiles/c500_bf16.json'])).stdout);
+    assert.equal(model.panel_traffic, undefined);
+  }
+});
+
 test('maca_pack_mma preserves both input packing and the generated dense panel', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'moonmetax-'));
   t.after(() => rm(dir, {recursive:true, force:true}));
