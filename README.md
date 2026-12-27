@@ -4,7 +4,7 @@ MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及�
 
 在整卡 C500 上，[2048³ BF16 连续矩阵乘原型 AK8](docs/C500_MMA.md)的独立设备任务中位数为 **87.6205 µs，196.07 TFLOP/s**，达到同卡 8192³ 实测标尺的 **86.40%**。90% 目标仍差 3.505 µs。默认的 `paired` 生成入口已通过源码、编译、驻留和 CPU 检查，设备复验待完成。可选的 [XOR 布局](docs/C500_MMA.md#两种-a-面板布局)已通过 CPU 数值和共享地址检查，尚无设备成绩。
 
-[双输入隔列打包后调用原生库](docs/C500_DISPATCH.md)相对同输入 PyTorch 的首二十加速比为 **普通调用 1.20×，图重放 1.47×**。该路径显式启用，需要 16 MiB 整理空间。也可选[零整理空间的单内核实现](docs/C500_LAYOUT.md)。默认目标仍为 C550，C500 更新尚未包含在 Mooncakes 0.2.0 中。
+[双输入隔列打包后调用原生库](docs/C500_DISPATCH.md)相对同输入 PyTorch 的首二十加速比为 **普通调用 1.20×，图重放 1.47×**。该路径显式启用，需要 16 MiB 整理空间。也可选[零整理空间的单内核实现](docs/C500_LAYOUT.md)。0.3.0 继续默认生成 C550 程序。使用 C500 时显式传入 `"device": {"name": "metax-c500"}`。
 
 实验选项 [`maca_pack_mma`](docs/C500_PACKED_PANEL.md) 让双隔列输入在同一条流上先整理，再使用编译器生成的矩阵乘面板。已在 CPU 上核对 2048³ 快照和 18 种边界布局，尚无这条组合路径的设备成绩。
 
@@ -12,7 +12,7 @@ MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及�
 
 当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
 
-[验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.2.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) · [双平台 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [初审材料](docs/SUBMISSION.md)
+[验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) · [双平台 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [实测达成率复算](docs/ATTAINMENT.md)
 
 ## 快速体验
 
@@ -29,12 +29,23 @@ moon run examples/demo --target wasm-gc
 在自己的 MoonBit 模块内安装库，按 [库用法](README.mbt.md) 添加 `@mx` 导入，即可从 MoonBit 调用编译、参考求值和调度分析。
 
 ```sh
-moon add bzf0654-coder/moonmetax@0.2.0
+moon add bzf0654-coder/moonmetax@0.3.0
 ```
+
+## 复核 C500 设备记录
+
+安装 Node.js 24 后，可直接读取仓库里的逐次记录。另加 `--all` 查看每个候选的首五、首二十和独立任务统计。
+
+```sh
+moon build --target js --release --deny-warn
+node tools/attainment.mjs
+```
+
+[复算说明](docs/ATTAINMENT.md)包含同机 8192³ BF16 和 1024 MiB 拷贝标尺。177 个原型中 128 个通过两档漂移检查，AK8 是其中设备时间最短的一个。AK5 的任务时间更短，首五漂移检查失败。这里的 86.40% 仅适用于 AK8 的历史设备任务。
 
 ## 本地构建
 
-需要 MoonBit 和 Node.js。开发环境验证版本为 MoonBit `0.1.20261104`、Node.js 24。编译器库没有第三方 Mooncakes 依赖。
+需要 MoonBit 和 Node.js。开发环境验证版本为 MoonBit `0.1.20261218`、Node.js 24。编译器库没有第三方 Mooncakes 依赖。
 
 完整的无 GPU 验收检查另需 Python 3.10+，仅使用标准库。
 
@@ -118,12 +129,12 @@ python tools/device_benchmark.py generated/throughput --graphs --output results/
 
 运行 GPU 任务时用 `bash tools/run_device.sh` 的独立工作目录和设备锁。多工作目录共享同一设备时设置同一个 `MOONMETAX_DEVICE_LOCK`。时间按 C/X/X/C 保留全部首五和独立首二十样本，图捕获及首次物化另记。事件区间包含潜在入队空隙；带宽和矩阵持续峰值尚待校准时，报告中的硬件利用率为空。Python 基线、原生库、九齿以及 TileLang 的版本和入口各自具名。[冻结性能输入](benchmarks/PROTOCOL.md) · [设备验证记录](docs/VALIDATION.md)
 
-本轮 13 个样例通过设备正确性检查，包括连续和隔列跨步、每输入 3 次输出稳定、输入保护、空组、偏移变化、双 stream 与多轮常驻任务。首次 eager 性能中，部分分组和融合算子比本轮逐组 PyTorch 更快，普通单次调用存在回退。大规模 BF16 GEMM 仍落后于同卡原生对照，90% 硬件标尺和 95% 强基线的项目目标尚待完成。1,124 项旧目录的全面复验、mcBLAS Group GEMM 和 TileLang 真机对照列在后续里程碑。
+早期 C550 25% 分片上的 13 个样例通过设备正确性检查，包括连续和隔列跨步、每输入 3 次输出稳定、输入保护、空组、偏移变化、双 stream 与多轮常驻任务。首次 eager 性能中，部分分组和融合算子比本轮逐组 PyTorch 更快，普通单次调用存在回退。大规模 BF16 GEMM 仍落后于同卡原生对照，90% 硬件标尺和 95% 强基线的项目目标尚待完成。1,124 项旧目录的全面复验、mcBLAS Group GEMM 和 TileLang 真机对照列在后续里程碑。
 
 追加硬件诊断已取得约1.49TB/s持续copy、256TFLOP/s持续BF16矩阵参照及代表样例原生Task时间；限频标志和PMU计数有效性仍有缺口，未宣称接近硬件峰值。[峰值距离与工具核验](docs/PEAK_DISTANCE_C550.md)
 
-第二轮完成Task双锚点和正常TDP态核验：同窗口稳态原生BF16约241.40TFLOP/s，当前大GEMM约95.73TFLOP/s；写字节8倍差已定位兼容公式，读量在四档控制下作16倍请求等效标定。单graph双分支实测获得1.446×设备span加速，完整入口开销仍需改善。[第二轮实测与校准](docs/PEAK_DISTANCE_C550_R2.md)
+C550 分片第二轮完成 Task 双锚点和正常 TDP 态核验。同窗口稳态原生BF16约241.40TFLOP/s，当前大GEMM约95.73TFLOP/s；写字节8倍差已定位兼容公式，读量在四档控制下作16倍请求等效标定。单graph双分支实测获得1.446×设备span加速，完整入口开销仍需改善。[第二轮实测与校准](docs/PEAK_DISTANCE_C550_R2.md)
 
 ## 开源和参赛
 
-Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。[发布版本](https://github.com/bzf0654-coder/moonmetax/tree/v0.2.0) 对应 Mooncakes 0.2.0。开发取舍、第三方依赖和验收证据分别见 [参赛说明](docs/COMPETITION.md)、[来源清单](THIRD_PARTY.md) 和 [验收清单](docs/ACCEPTANCE.md)。
+Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。[0.3.0 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.3.0) 对应 Mooncakes 0.3.0。开发取舍、第三方依赖和验收证据分别见 [参赛说明](docs/COMPETITION.md)、[来源清单](THIRD_PARTY.md) 和 [验收清单](docs/ACCEPTANCE.md)。

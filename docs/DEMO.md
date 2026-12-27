@@ -4,7 +4,7 @@
 
 ## 无 GPU 检查
 
-准备 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)、Node.js 24 和 Python 3.10+。本地验证版本为 MoonBit `0.1.20261104` / moonc `v0.10.20+65efd5b93`、Node.js 24、Python 3.12。CI 在 Ubuntu 和 Windows 安装官方当前工具链，运行同一检查并单独保留日志；还检查 schema 与运行器安装包。不同版本的实际支持以成功运行的日志为准。
+准备 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)、Node.js 24 和 Python 3.10+。本地验证版本为 MoonBit `0.1.20261218` / moonc `v1.0.0-rc3+59b6157b9`、Node.js 24、Python 3.12。CI 在 Ubuntu 和 Windows 安装官方当前工具链，运行同一检查并单独保留日志；还检查 schema 与运行器安装包。不同版本的实际支持以成功运行的日志为准。
 
 在仓库根目录执行：
 
@@ -18,9 +18,9 @@ Windows 若 `python` 不在 PATH，指定已安装解释器：
 node tools/verify.mjs --python 'C:/path/to/python.exe'
 ```
 
-该命令执行格式与类型检查，分别在 JS、Wasm 和 Wasm-GC 上运行 28 项 MoonBit 测试及 release 构建。随后检查独立演示、发布包、2 个下游用例、7 项 CLI 和 6 项 Python 测试、13 个示例的 C550 源码及调度参数、4 份计时档案和 Python 语法。无需 GPU 依赖。日志保存在 `.moonmetax/review/run-*/`。Linux CI 另测 native。Windows 本地 native 需要 MSVC 或兼容的编译和链接环境。
+该命令执行格式与类型检查，分别在 JS、Wasm 和 Wasm-GC 上运行 47 项 MoonBit 测试及 release 构建。随后检查独立演示、发布包、4 个下游用例、14 项 CLI 和 42 项 Python 测试、13 个示例的 C550 源码及调度参数、9 份配对计时档案、独立设备记录和 Python 语法。无需 GPU 依赖。日志保存在 `.moonmetax/review/run-*/`。Linux CI 另测 native。Windows 本地 native 需要 MSVC 或兼容的编译和链接环境。
 
-预期结尾：
+成功时日志包含以下行。
 
 ```text
 PASS 13 generated artifacts with matching source hashes
@@ -34,7 +34,7 @@ CPU review passed. GPU execution and performance require separate device validat
 2. **合同与调度**：运行下面的 `explain`，查看真实宽度 73 与归约块宽 128、掩码原因、FP32 累积及地址范围合同。
 3. **产物可审阅**：执行 `compile`，查看 Triton 文本、manifest 及 SHA。输出状态仍为 `pending`，必须另做 GPU 检查才能声明设备通过。
 4. **已有算子复用**：展示 `runtime/moonmetax_providers.py` 与对应测试；九齿真实加法接入和 TileLang 待验状态分别说明。
-5. **性能证据**：展示 [C550 第二轮](PEAK_DISTANCE_C550_R2.md)。说明有效带宽、同态原生算力锚点及当前 GEMM 的差距，避免用单个融合加速比代表全部算子。
+5. **性能证据** 运行[达成率复算](ATTAINMENT.md)，比较 AK8 和 AK5 的首五漂移、首二十和单任务时间。另看 [C550 分片](PEAK_DISTANCE_C550_R2.md)上的证据，分别说明两台设备的标尺。
 
 ```sh
 moon build --target js --release
@@ -42,11 +42,12 @@ node bin/moonmetax.mjs explain examples/mean_square.json
 node bin/moonmetax.mjs compile examples/mean_square.json --out generated/demo-mean-square
 node bin/moonmetax.mjs analyze examples/grouped.json profiles/grouped.json
 node bin/moonmetax.mjs replay validation/eager_timings.json
+node tools/attainment.mjs
 ```
 
 分组示例给出 3 个非空组、12 个有效 tile、6 个空槽。任务 11 对应组 3 的行区间 [124,137) 和列区间 [64,73)。计时回放应返回 `measured=12`、`samples=1200`，另有一项空输入。详见 [证据边界](EVIDENCE.md)。
 
-如需独立验证已发布版本，可联网执行 `node tools/consumer.mjs --registry`。脚本在系统临时目录创建独立模块，执行固定版本的 `moon add` 后测试库文档中的两个示例。默认一键检查使用实际打包的 ZIP，因此本地开发时无需先发布。
+如需独立验证已发布版本，可联网执行 `node tools/consumer.mjs --registry`。脚本在系统临时目录创建独立模块，执行固定版本的 `moon add` 后核对 27 个文件并运行库文档中的四个示例。默认一键检查使用实际打包的 ZIP，因此本地开发时无需先发布。
 
 `explain` 的稳定字段包括 `kind=row_reduce`、`dtype=f32`、`schedule.block_n=128`、`contract.accumulation=fp32`、`contract.requires_y=false`。生成器 SHA 随真实构建变化，不要求复制某个旧 SHA。
 

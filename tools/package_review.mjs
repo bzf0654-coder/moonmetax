@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const usage = 'Usage: node tools/package_review.mjs [OUTPUT_DIRECTORY]';
+const usage = 'Usage: node tools/package_review.mjs [--include-drafts] [OUTPUT_DIRECTORY]';
+const drafts = args[0] === '--include-drafts';
+if (drafts) args.shift();
 function git(argv) {
   const result = spawnSync('git', argv, { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error(String(result.error || result.stderr));
@@ -34,9 +36,12 @@ try {
   const copies = {
     'acceptance.md': 'docs/ACCEPTANCE.md',
     'demo.md': 'docs/DEMO.md',
-    'application.md': 'docs/APPLICATION.md',
-    'application.pdf': 'output/pdf/moonmetax-application.pdf',
-    'submission-status.md': 'docs/SUBMISSION.md',
+    'attainment.md': 'docs/ATTAINMENT.md',
+    ...(drafts ? {
+      'application.md': 'docs/APPLICATION.md',
+      'application.pdf': 'output/pdf/moonmetax-application.pdf',
+      'submission-status.md': 'docs/SUBMISSION.md',
+    } : {}),
   };
   const repository = 'https://github.com/bzf0654-coder/moonmetax';
   for (const [name, source] of Object.entries(copies)) {
@@ -59,13 +64,14 @@ try {
     repository,
     commit,
     commit_count: Number(git(['rev-list', '--count', commit])),
-    scope: 'committed source snapshot, review guide and historical draft materials',
+    scope: 'committed source snapshot, review guide and device analysis' + (drafts ? ' with historical drafts' : ''),
     module: {
       name: 'bzf0654-coder/moonmetax',
       version: git(['show', commit + ':moon.mod']).match(/^version\s*=\s*"([^"]+)"/m)[1],
       url: 'https://mooncakes.io/docs/bzf0654-coder/moonmetax',
     },
-    registration_submitted: null,
+    registration_submitted: true,
+    registration_evidence: 'December application history, personal fields omitted',
     organizer_accepted: null,
     device_validation: 'historical results only; packaging does not execute or certify device code',
     files: Object.fromEntries(['moonmetax-source.zip', ...Object.keys(copies)].map(name => [name, { sha256: sha(join(output, name)) }])),

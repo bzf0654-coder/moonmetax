@@ -14,11 +14,11 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: '24'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install MoonBit on Linux
@@ -41,7 +41,7 @@ jobs:
         run: node tools/verify.mjs --python python
       - name: Native library tests on Linux
         if: runner.os == 'Linux'
-        run: moon test --target native
+        run: moon test --target native --deny-warn
       - name: Check public interfaces
         run: |
           moon info
@@ -54,10 +54,13 @@ jobs:
         run: |
           python -m pip install --no-deps ./runtime
           python -c "import moonmetax_providers,moonmetax_frontend; from importlib.metadata import metadata; m=metadata('moonmetax-runtime'); assert m['License-Expression']=='Apache-2.0'; assert not m.get_all('Requires-Dist')"
+      - name: Bind public review summary to checkout and archive
+        run: node tools/ci-summary.mjs
       - name: Preserve review logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: cpu-review-${{ matrix.os }}
           path: .moonmetax/review/
           include-hidden-files: true
+          if-no-files-found: error

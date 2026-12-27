@@ -1,9 +1,12 @@
 # 实测证据与公开边界
 
-`validation/` 是截至 2026-12-10 的历史实机结果，不是运行 CPU CI 后自动生成的设备认证。JSON 中的设备路径、版本、源摘要及失败 traceback 保留原样用于追溯，不要求复现者拥有相同目录。
+`validation/` 分开存放 C550 分片、C500 整卡的历史实机记录以及离线模型检查。CPU CI 复核归档，设备运行状态由各自的实测记录确认。JSON 中的设备路径、版本、源摘要及失败 traceback 保留原样用于追溯，不要求复现者拥有相同目录。
 
 | 文件 | 内容 |
 | --- | --- |
+| `c500_tasks.json`、`c500_mma_tasks.json`、`c500_mma_timings.json` | 同机标尺、177 个原型的 28,320 个独立任务与 17,700 次同步调用，见[达成率](ATTAINMENT.md) |
+| `c500_layout_*.json`、`c500_optimization_*.json` | [隔列打包、普通调用和图重放](C500_DISPATCH.md)，另有[快照更正](C500_DISPATCH.md#历史输出摘要更正) |
+| `c500_panel_pipeline.json`、`c500_packed_panel.json` | [三页](C500_MMA.md#三页调度)与[组合路径](C500_PACKED_PANEL.md)的 CPU 检查，未计为 GPU 实测 |
 | `c550.json` | 13 样例正确性、稳定性、跨步/输出保护与分组行为 |
 | `c550_contracts.json` | 2026-12-19 从原始 final2 的 13 份 manifest 摘录输入、调度和生成代码 SHA，供 CI 对照 |
 | `compiler_sources*.json` | 当时的编译器源码摘要；修改工具或文档不回写旧身份 |

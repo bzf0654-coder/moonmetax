@@ -2,7 +2,7 @@
 // CPU-only review entry point. No GPU packages, credentials or device access.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +40,10 @@ function command(name, executable, argv) {
 }
 
 try {
+  if (existsSync(join(root,'.git'))) {
+    const git = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'});
+    if (git.status === 0) report.commit = git.stdout.trim();
+  }
   report.moon = command('moon-version', 'moon', ['version', '--all']);
   report.python = command('python-version', python, ['--version']);
   command('format', 'moon', ['fmt', '--check']);
@@ -365,6 +369,7 @@ try {
   assert.equal(step.panel_logical_bytes, combined.min_bytes);
   assert.equal(step.combined_logical_bytes, 56 * 1024 * 1024);
   assert.equal(step.serialized_reference_us, combined.roof_us + step.pack_transfer_us);
+  report.documentation = JSON.parse(command('documentation',process.execPath,['tools/check-docs.mjs']));
   command('python-syntax', python, ['-m', 'compileall', '-q', 'runtime', 'tools', 'tests', output, suite500, builds]);
   report.passed = true;
   console.log(`PASS ${report.artifacts.length} generated artifacts with matching source hashes`);
