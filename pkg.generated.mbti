@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "bzf0654-coder/moonmetax"
 
 import {
@@ -89,6 +89,7 @@ pub struct MatrixPlan {
   min_bytes : Double
   // private fields
 }
+pub fn MatrixPlan::attainment(Self, Array[Double], bandwidth_gbs~ : Double, matrix_tflops~ : Double, target_fraction~ : Double) -> TaskAttainment raise CompileError
 pub fn MatrixPlan::tile(Self, Int32) -> MatrixTile?
 
 #derive(@json.ToJson)
@@ -129,6 +130,23 @@ pub(all) struct Schedule {
   mode : String
   reason : String
 }
+
+#derive(@json.ToJson)
+pub struct TaskAttainment {
+  samples : Int32
+  median_us : Double
+  effective_tflops : Double
+  minimum_io_gbs : Double
+  compute_fraction : Double
+  minimum_io_fraction : Double
+  roof_fraction : Double
+  target_fraction : Double
+  target_task_us : Double
+  required_reduction_us : Double
+  meets_target : Bool
+  above_reference : Bool
+}
+pub fn TaskAttainment::to_json(Self) -> @json.Json
 
 #derive(@json.ToJson)
 pub struct TimingSummary {

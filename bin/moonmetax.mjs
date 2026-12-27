@@ -77,7 +77,8 @@ const usage = `Usage:
 compile writes kernel.py, manifest.json and kernel.cpp for eligible maca_mma or maca_pack_mma targets.
 The default output is a content-addressed cache.
 explain prints contracts and schedules without executing device code.
-analyze reports logical tiles, padding and an optimistic bound for supplied anchors.
+analyze reports tiles, padding and a logical bound for supplied anchors.
+With task_runs it also checks device samples and reports distance to a target.
 replay checks C/X/X/C order, sample counts, precision status and recorded aggregates.
 GPU correctness remains pending until independently validated.`;
 try {

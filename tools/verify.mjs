@@ -44,9 +44,9 @@ try {
   report.python = command('python-version', python, ['--version']);
   command('format', 'moon', ['fmt', '--check']);
   const targets = 'js,wasm,wasm-gc';
-  command('check', 'moon', ['check', '--target', 'all']);
-  command('moon-tests', 'moon', ['test', '--target', targets]);
-  command('release-build', 'moon', ['build', '--target', targets, '--release']);
+  command('check', 'moon', ['check', '--target', 'all', '--deny-warn']);
+  command('moon-tests', 'moon', ['test', '--target', targets, '--deny-warn']);
+  command('release-build', 'moon', ['build', '--target', targets, '--release', '--deny-warn']);
   const demo = JSON.parse(command('demo', 'moon', ['run', 'examples/demo', '--target', 'wasm-gc']));
   assert.deepEqual(demo, {
     mode:'persistent', active_groups:2, active_tiles:2, task_bound:4, last_group:2,
@@ -319,6 +319,13 @@ try {
   command('emit-mma-model', process.execPath, ['tools/mma_model/emit.mjs', suite, modelPath]);
   command('audit-mma-model', process.execPath, ['tools/mma_model/audit.mjs', modelPath, auditPath]);
   report.c500.mma = verifyMma({suite, modelPath, auditPath, history, n1:rechecks.get('N1'), roof:model});
+  const attainment = JSON.parse(command('attainment', process.execPath, ['tools/attainment.mjs','--all']));
+  assert.equal(attainment.records.length,report.c500.mma.measured);
+  assert.equal(attainment.passed_both_windows,report.c500.mma.passed);
+  assert.equal(attainment.best_passing.id,report.c500.mma.prototype);
+  assert.equal(attainment.passed_both_and_target,0);
+  delete attainment.records; // full results retained in the step log
+  report.c500.attainment = attainment;
   report.c500.panel_layout = verifyPanel({command, root, run, suite, auditPath, history});
   report.c500.pipelines = verifyPipeline({command, run, history});
   const packedSuite = join(run, 'packed-mma-suite');

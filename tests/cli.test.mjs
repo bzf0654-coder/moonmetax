@@ -277,6 +277,42 @@ test('analyze explains a ragged tail without compiling a device binary', async (
   assert.equal(plan.roof_us, Math.max(plan.memory_us, plan.compute_us));
   assert.ok(!('hardware_efficiency' in plan));
 });
+test('only matching single-task measurements can contribute an attainment ratio', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'moonmetax-'));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const file = join(dir, 'profile.json');
+  const anchors = JSON.parse(await readFile('profiles/c500_bf16.json', 'utf8'));
+  const tasks = {
+    kind:'matmul', target:'metax-c500', dtype:'bf16', compute_units:104, shape:[2048,2048,2048],
+    metric:'device_task_us', samples_per_record:3, target_fraction:0.9,
+    records:[{id:'trial',task_us:[105,96,90]}],
+  };
+  async function analyze(changes, spec = 'benchmarks/c500_mma.json') {
+    await writeFile(file, JSON.stringify({...anchors,task_runs:{...tasks,...changes}}));
+    return run(['analyze',spec,file]);
+  }
+  const positive = await analyze({});
+  assert.equal(positive.status,0,positive.stderr);
+  const result = JSON.parse(positive.stdout);
+  const estimate = result.attainment.records.trial;
+  assert.equal(estimate.median_us,96);
+  assert.equal(estimate.roof_fraction,result.roof_us/96);
+  assert.equal(estimate.meets_target,false);
+  assert.equal(estimate.minimum_io_gbs,25165824/1000/96);
+  for (const changed of [
+    {target:'metax-c550'}, {compute_units:26}, {dtype:'f16'}, {kind:'grouped_matmul'},
+    {metric:'synchronized_call_us'}, {shape:[2048,2048,2047]}, {samples_per_record:4},
+    {offsets:[0,2048]}, {records:[{id:'trial',task_us:[105,96,0]}]},
+  ]) {
+    const result = await analyze(changed);
+    assert.equal(result.status,1,JSON.stringify(changed));
+    assert.match(result.stderr,/invalid_contract/);
+  }
+  const packed = await analyze({}, 'benchmarks/c500_pack_mma.json');
+  assert.equal(packed.status,1);
+  assert.match(packed.stderr,/two-stage packed panel/);
+});
+
 test('reject invalid profile rates, offset types and duplicate fields', async t => {
   const dir = await mkdtemp(join(tmpdir(),'moonmetax-'));
   t.after(() => rm(dir, {recursive:true, force:true}));

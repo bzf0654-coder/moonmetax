@@ -37,6 +37,7 @@ node bin/moonmetax.mjs explain examples/grouped_swiglu.json
 | `offsets` | 分组时传入含 groups+1 个元素的非递减数组，首尾为 0 与 m。重复值表示空组。普通 GEMM 省略或给空数组 |
 | `offset_bytes` | 偏移表每项 4 或 8 字节，默认 8 |
 | `bandwidth_gbs`、`matrix_tflops` | 必填的同态持续参照，十进制 GB/s 与 TFLOP/s，均为正有限数 |
+| `task_runs` | 可选的[设备任务记录](ATTAINMENT.md)。用同卡标尺重算每组中位数、有效吞吐和目标差距。双阶段路径拒绝单任务归因 |
 | `task` | 要预览的逻辑编号，默认 0。未分配的槽返回空 tile。当前 JSON 整数上限为 16,777,216，更大编号可直接调用 `MatrixPlan::tile` |
 
 以 P 表示投影数，SwiGLU 取 2，其余取 1。G 为非空组数，普通非空 GEMM 取 1。B 为整张偏移表的字节数，普通 GEMM 取 0。空输出不发射，工作量和读写量均为 0。

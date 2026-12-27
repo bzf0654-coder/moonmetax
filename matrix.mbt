@@ -221,7 +221,6 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
   }
   let bw = double_field(profile, "bandwidth_gbs", 0.0)
   let rate = double_field(profile, "matrix_tflops", 0.0)
-  check_rates(bw, rate)
   let offset_bytes = int_field(profile, "offset_bytes", 8)
   let fallback = plan(op, device)
   let schedule = if panel && panel_eligible(op, device, pipeline~) {
@@ -236,16 +235,7 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
     decode_points(profile),
     offset_bytes,
   )
-  let transfer = p.min_bytes / 1000.0 / bw
-  let compute = p.matrix_flops / 1000000.0 / rate
-  let ridge = rate / bw * 1000.0
-  if !transfer.is_finite() ||
-    !compute.is_finite() ||
-    !ridge.is_finite() ||
-    ridge == 0.0 ||
-    (op.m > 0 && (transfer == 0.0 || compute == 0.0)) {
-    invalid("rate conversion outside representable range")
-  }
+  let (transfer, compute, ridge) = p.bounds(bw, rate)
   let empty = p.active_tiles == 0
   let task = int_field(profile, "task", 0)
   let preview = match p.tile(task) {
@@ -300,6 +290,12 @@ pub fn analyze(spec : Json, profile : Json) -> Json raise CompileError {
       "Memory"
     },
     "note": "Logical matrix model only. Excludes launch, synchronization, nonlinear epilogues and repeated traffic.",
+  }
+  if field(profile, "task_runs") is Some(runs) && report is Object(fields) {
+    if packed_panel {
+      invalid("a single device task cannot represent a two-stage packed panel")
+    }
+    fields["attainment"] = p.task_runs(runs, op, device, offset_bytes, bw, rate)
   }
   if schedule.mode == "maca_mma" && report is Object(fields) {
     fields["panel_traffic"] = panel_traffic(op, pipeline)
