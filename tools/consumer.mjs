@@ -54,9 +54,14 @@ try {
     console.log('ZIP SHA-256',createHash('sha256').update(readFileSync(zip)).digest('hex'));
     run(dir,'moon','work','init','library','consumer');
   }
-  for (const file of allowed) {
-    assert.ok(readFileSync(join(lib,file)).equals(readFileSync(join(root,file))), 'Packaged bytes changed: ' + file);
-  }
+  // ZIP entry order and container metadata can differ across packagers.
+  // Bind the exact relative names and bytes independently of the container.
+  const entries = [...allowed].sort().map(file => {
+    const bytes = readFileSync(join(lib,file));
+    assert.ok(bytes.equals(readFileSync(join(root,file))), 'Packaged bytes changed: ' + file);
+    return [file,createHash('sha256').update(bytes).digest('hex')];
+  });
+  console.log('Content SHA-256',createHash('sha256').update(JSON.stringify(entries)).digest('hex'));
   console.log('Checked ' + allowed.length + ' files against the source tree');
   const docs = text(join(lib,'README.mbt.md'));
   const snippets = Array.from(docs.matchAll(/```moonbit(?: nocheck)?\r?\n([\s\S]*?)```/g),m=>m[1]);

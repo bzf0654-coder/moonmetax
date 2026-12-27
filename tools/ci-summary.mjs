@@ -34,6 +34,7 @@ const consumer = log('packaged-consumer');
 const release = consumer.match(/PASS downstream (\S+) from ZIP/)[1];
 const files = +consumer.match(/Checked (\d+) files against the source tree/)[1];
 const zip = consumer.match(/ZIP SHA-256 ([a-f0-9]{64})/)[1];
+const contentSha256 = consumer.match(/Content SHA-256 ([a-f0-9]{64})/)[1];
 const docs = JSON.parse(log('documentation'));
 assert.equal(docs.release,release);
 assert.equal(zip,hash(readFileSync(join('_build','publish',release.replace('/','-').replace('@','-') + '.zip'))));
@@ -49,7 +50,7 @@ assert.equal(report.commit,sha,'Re-run verification for this checkout');
 if (process.env.GITHUB_ACTIONS === 'true') assert.equal(sha,process.env.GITHUB_SHA);
 const a = report.c500.attainment;
 const summary = {
-  sha, platform:process.platform, release, files, zip, reportSha256:hash(latest),
+  sha, platform:process.platform, release, files, zip, contentSha256, reportSha256:hash(latest),
   scope:report.scope, tests, snippets, checkedSteps:report.steps.length,
   sourceMatches:report.artifacts.length, links:docs.links,
   archived:{prototypes:a.measured, tasks:a.independent_tasks, paired:a.synchronized_calls,
