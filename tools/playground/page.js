@@ -123,9 +123,95 @@ function historyView(){
   }
   write('hraw',json({device:archive.profile.task_runs.records.find(t=>t.id===id),calls:archive.paired.results.find(t=>t.artifact===id),computed:r}));
 }
+// The editor hands the unmodified string to MoonBit, including duplicate keys.
+let preparedFiles, selectedFile;
+function invalidateSource(message='输入已更改，重新编译后查看输出。') {
+  preparedFiles = undefined;
+  selectedFile = undefined;
+  show('compiled',false);
+  write('filePreview','');
+  write('sourceSize',$('sourceText').value.length+' / 32,768');
+  write('sourceFormat',$('syntax').value==='ssa'?'SSA → Map':'Operator v1');
+  write('sourceNotice',message);
+  $('sourceStatus').className='pill off';
+  write('sourceStatus','未编译');
+}
+function selectFile(key) {
+  if(!preparedFiles?.[key]) return;
+  choose('fileType',key);
+  selectedFile=preparedFiles[key];
+  write('fileName',selectedFile.name);
+  write('filePreview',selectedFile.body);
+  $('filePreview').scrollTop=0;
+  $('filePreview').scrollLeft=0;
+}
+function compileEditor() {
+  invalidateSource();
+  const result=JSON.parse(engine.inspectProgram($('sourceText').value,$('syntax').value));
+  if(!result.ok){
+    $('sourceStatus').className='pill warm';
+    write('sourceStatus','输入被拒绝');
+    write('sourceNotice',result.error.code+'\n'+result.error.message);
+    return;
+  }
+  const {source,native_source,...manifest}=result.artifact;
+  const {shape,schedule,target,kind,dtype}=manifest;
+  preparedFiles={
+    triton:{name:'kernel.py',body:source},
+    metadata:{name:'schedule.json',body:json(manifest)+'\n'},
+    spec:{name:'operator.json',body:json(result.operator)+'\n'},
+  };
+  if(native_source) preparedFiles.native={name:'kernel.cpp',body:native_source};
+  show('nativeFile',!!native_source);
+  $('sourceStatus').className='pill';
+  write('sourceStatus','生成成功');
+  write('sourceNotice',kind+' · '+target+' · '+dtype+'  /  '+shape.m+' × '+shape.n+
+    (kind.includes('matmul')||kind==='grouped_swiglu'?' × '+shape.k:'')+
+    (manifest.schedule_scope==='fallback'?'。下列分块描述 Triton 回退路径。':'。'));
+  $('sourceFields').replaceChildren(field('分块',schedule.block_m+' × '+schedule.block_n,'M × N'),
+    field('任务上界',fmt(manifest.task_bound),'静态估算'),field('共享内存',fmt(schedule.shared_estimate_bytes/1024)+' KiB','每块估计值'));
+  const p=result.preview;
+  write('cpuValues',p?.output?'输出  ['+p.output.map(fmt).join(', ')+']':'未进行小样例求值');
+  write('cpuDetails',p?.output?'X = ['+p.x.join(', ')+']'+(manifest.contract.requires_y?' · Y = ['+p.y.join(', ')+']':''):
+    p?.note||'只对 1 至 64 个元素的 F32 逐元素、转置、行归约与 RMSNorm 示例生成参考值。');
+  show('compiled',true);
+  selectFile(native_source?'native':'triton');
+}
+function useExample(key) {
+  const ssa=key==='ssa'||key==='error';
+  const spec=ssa?JSON.parse(engine.sampleSSA()):key==='mean'?
+    {kind:'row_reduce',dtype:'f32',m:2,n:3,reduction:'mean',expression:{op:'square',arg:{op:'x'}}}:
+    {...archive.matrix,panel_pipeline:'triple'};
+  if(key==='error')spec.blocks[0].operations[2].operands[0]='missing';
+  $('syntax').value=ssa?'ssa':'operator';
+  $('sourceText').value=json(spec);
+  $('sourceText').scrollTop=0;
+  choose('examples',key);
+  compileEditor();
+}
+$('saveFile').onclick=safe(()=>{
+  if(!selectedFile)return;
+  const href=URL.createObjectURL(new Blob([selectedFile.body],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.download=selectedFile.name;
+  a.href=href;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+});
+const changed=safe(()=>{choose('examples','');invalidateSource()});
+$('sourceText').oninput=changed;
+$('syntax').onchange=changed;
+$('runSource').onclick=safe(compileEditor);
+$('sourceText').onkeydown=safe(event=>{
+  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();compileEditor()}
+});
+buttons('examples',useExample);
+buttons('fileType',selectFile);
 function openTab(tab){
-  choose('tabs',tab);for(const k of ['group','panel','history'])show(k,k===tab);
-  if(tab==='history')historyView();else if(tab==='panel')panel();else {group();reference();}
+  choose('tabs',tab);for(const k of ['group','panel','history','editor'])show(k,k===tab);
+  if(tab==='editor'){
+    if(!$('sourceText').dataset.ready){useExample('ssa');$('sourceText').dataset.ready='yes'}
+  }else if(tab==='history')historyView();else if(tab==='panel')panel();else {group();reference();}
 }
 buttons('tabs',openTab);
 buttons('mode',v=>{state.mode=v;group()});
@@ -139,6 +225,9 @@ $('reset').onclick=safe(()=>{
   $('kind').value='fused';$('scale').value='1';state.offsetmode='empty';state.mode='static';state.task=11;
   $('pipeline').value='triple';$('route').value='aligned';
   if(summary)$('candidate').value='AK8';
+  $('sourceText').value='';
+  delete $('sourceText').dataset.ready;
+  invalidateSource();
   openTab('group');
 });
 safe(()=>openTab('group'))();

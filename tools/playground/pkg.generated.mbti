@@ -8,7 +8,11 @@ pub fn compile_spec(String) -> String
 
 pub fn grouped_reference(Double) -> String
 
+pub fn inspect_program(String, String) -> String
+
 pub fn replay_calls(String) -> String
+
+pub fn sample_ssa() -> String
 
 // Errors
 

@@ -2,6 +2,7 @@
   <button data-value="group">分组与融合</button>
   <button data-value="panel">C500 代码生成</button>
   <button data-value="history">实测回放</button>
+  <button data-value="editor">自定义编译</button>
 </nav>
 <section class="layout" id="group">
   <aside class="box">
@@ -42,6 +43,36 @@
     </section>
     <details class="box slim"><summary>查看输入、调度和 Triton 源码</summary><pre id="graw" class="code"></pre></details>
   </div>
+</section>
+<section id="editor" class="author" hidden>
+  <section class="box">
+    <div class="spread"><h2>编辑输入</h2><span class="key" id="sourceFormat"></span></div>
+    <div class="compact subhead" id="examples" role="group" aria-label="载入示例">
+      <button data-value="ssa">九齿 SSA</button><button data-value="mean">均方归约</button>
+      <button data-value="native">原生矩阵乘</button><button data-value="error">错误示例</button>
+    </div>
+    <label for="syntax" class="label">输入格式</label>
+    <select id="syntax"><option value="ssa">九齿单块 SSA · JSON</option><option value="operator">MoonMetaX 算子 · JSON</option></select>
+    <label for="sourceText" class="label subhead">算子描述</label>
+    <textarea id="sourceText" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+    <div class="spread subhead"><span class="small" id="sourceSize"></span><button class="primary" id="runSource">编译并检查</button></div>
+    <p class="note">Ctrl / ⌘ + Enter 运行。九齿输入采用单块纯 F32 映射的 JSON 表示，支持常量、加法和乘法。含副作用或嵌套控制流的实现请使用外部算子接口。</p>
+  </section>
+  <section class="box">
+    <div class="spread"><h2>编译结果</h2><span class="pill" id="sourceStatus" role="status"></span></div>
+    <div id="sourceNotice" class="notice" aria-live="polite"></div>
+    <div id="compiled">
+      <div class="fields" id="sourceFields"></div>
+      <div class="result" id="cpuBox"><h3>CPU 数值参考</h3><p class="mono" id="cpuValues"></p><p class="note" id="cpuDetails"></p></div>
+      <div class="compact subhead" id="fileType" role="group" aria-label="查看生成文件">
+        <button data-value="triton">Triton</button><button data-value="native" id="nativeFile">MACA C++</button>
+        <button data-value="spec">算子 JSON</button><button data-value="metadata">调度信息</button>
+      </div>
+      <pre id="filePreview" class="code" tabindex="0"></pre>
+      <div class="spread subhead"><span class="mono" id="fileName"></span><button id="saveFile" class="outline">保存当前文件</button></div>
+      <p class="note">输出仅供检查。设备校验状态保持 pending。导出的算子 JSON 可交给仓库 CLI 生成完整的执行器目录。</p>
+    </div>
+  </section>
 </section>
 <section class="layout" id="panel" hidden>
   <aside class="box">

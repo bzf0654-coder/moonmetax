@@ -6,6 +6,22 @@ export function checkEngine(engine, data) {
   const analyze = (spec, profile) =>
     JSON.parse(engine.analyzeSpec(JSON.stringify(spec), JSON.stringify(profile)));
   const compile = spec => JSON.parse(engine.compileSpec(JSON.stringify(spec)));
+  const ssa = JSON.parse(engine.sampleSSA());
+  const inspect = (spec, syntax='ssa') => JSON.parse(engine.inspectProgram(JSON.stringify(spec),syntax));
+  const sample = inspect(ssa);
+  assert.equal(sample.ok, true);
+  assert.deepEqual(sample.preview.output,[6.5,10.5,12.5,12.5,10.5,6.5]);
+  assert.deepEqual(sample.artifact,compile(sample.operator));
+  assert.deepEqual(inspect(sample.operator,'operator'),sample);
+  assert.ok(sample.artifact.source.includes('result = ((x * y) + 0.5)'));
+  const broken = structuredClone(ssa);
+  broken.blocks[0].operations[2].operands[0] = 'missing';
+  assert.match(inspect(broken).error.message,/operations\[2\]\.operands\[0\]/);
+  assert.equal(JSON.parse(engine.inspectProgram('{"m":2,"m":1}','operator')).error.code,'invalid_json');
+  const large = inspect(data.matrix,'operator');
+  assert.equal(large.preview,null);
+  assert.equal(large.artifact.device_validation,'pending');
+  assert.ok(large.artifact.native_source && large.artifact.source);
   for (const [spec, flops, bytes] of [
     [data.group, 940094, 53506], [data.fused, 1880188, 74092],
   ]) {

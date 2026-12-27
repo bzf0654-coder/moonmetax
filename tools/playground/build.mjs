@@ -1,7 +1,7 @@
 // Offline viewer for the published Mooncakes module. Only dependency resolution
 // can use the network. The generated HTML has no external runtime resources.
 import assert from 'node:assert/strict';
-import { execFileSync as run } from 'node:child_process';
+import { execFileSync as run, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync as read, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -57,6 +57,18 @@ if (args.length === 0) {
   assert.deepEqual(args, ['--cached'], 'Only --cached is supported');
 }
 run('moon', ['fmt', '--check'], { stdio: 'inherit' });
+run('moon', ['test', '--target', 'wasm-gc,js', '--release', '--deny-warn'], { stdio: 'inherit' });
+// The CLI and the compiled browser entry share the implementation. Keep
+// command-line usage errors separate from data errors in automated callers.
+function invoke(args, status = 0) {
+  const result = spawnSync('moon', ['run', 'cmd/inspect', '--target', 'wasm-gc', '--deny-warn', '--', ...args], { encoding: 'utf8' });
+  if (result.error) throw result.error;
+  assert.equal(result.status, status, result.stderr + result.stdout);
+  return result.stdout.trim();
+}
+const command = JSON.parse(invoke(['--example']));
+assert.match(invoke(['extra', '--example'], 2), /^Usage:/);
+assert.equal(JSON.parse(invoke(['operator', '{"bad":1,"bad":2}'], 1)).ok, false);
 run('moon', ['build', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' });
 const installed = files(moduleDir);
 assert.equal(installed.length, 27);
@@ -90,6 +102,7 @@ data.fused = original('examples/grouped_swiglu.json');
 data.offsets = original('profiles/grouped.json');
 data.stopped = raw.stopped.length;
 const checks = checkEngine(exports, data);
+assert.deepEqual(command, JSON.parse(exports.inspectProgram(exports.sampleSSA(), 'ssa')));
 const notices = ['LICENSE'];
 const legal = [
   NAME + ' · ' + MOD + '@' + VER, 'Source and example adapter · Apache-2.0',
@@ -112,9 +125,16 @@ const scripts = [...html.matchAll(/<script(?: id="moon-engine")?>([\s\S]*?)<\/sc
 assert.equal(scripts.length, 2);
 for (const [, source] of scripts) new Script(source);
 assert.ok(html.includes("connect-src 'none'"));
+// Hash only authored sources. Exclude installed packages, caches, generated
+// binaries and OS-dependent path separators from the portable identity.
+const sourcePaths = ['.', 'cmd/inspect'].flatMap(dir => readdirSync(dir, { withFileTypes: true })
+  .filter(entry => entry.isFile() && /\.(?:mbt|mbti|mod|pkg|js|mjs|json|css|html)$/.test(entry.name))
+  .map(entry => posix.join(dir, entry.name))).sort();
+const sources = sourcePaths.map(path => [path, hash(text(path).replaceAll('\r\n', '\n'))]);
 const report = {
   name: NAME, dependency: MOD + '@' + VER, release_commit: RELEASE,
   compiler: compiler.version, verified_files: installed.length, checks,
+  source_sha256: hash(JSON.stringify(sources)), example_sha256: hash(JSON.stringify(command)),
   engine_sha256: hash(engine), input_sha256: hash(values.DATA), html_sha256: hash(html),
 };
 mkdirSync(out, { recursive: true });
