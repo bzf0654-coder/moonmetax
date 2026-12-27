@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@NAME@@ · @@LABEL@@</title>
+<style>
+@@CSS@@
+</style>
+</head>
+<body class="@@CLASS@@">
+<header>
+  <div class="wrap top">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M7 23V9L16 19L25 9V23" stroke="white" stroke-width="3.2" fill="none" stroke-linejoin="round"/></svg>@@NAME@@ <small>v@@VER@@</small></div>
+    <div class="toplinks"><span class="live">本地运行</span><a href="@@REPO@@/blob/main/tools/playground/bridge.mbt" rel="noreferrer" target="_blank">演示源码 ↗</a><a href="https://mooncakes.io/docs/@@MOD@@&#64;@@VER@@" rel="noreferrer" target="_blank">Mooncakes ↗</a></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro"><div><div class="eyebrow">MOONBIT　/　@@TAG@@</div><h1>@@LABEL@@</h1><p>@@DESC@@</p></div><button type="button" id="reset" class="reset">↺　恢复示例</button></div>
+  <noscript>此页需要启用 JavaScript 才能执行已编译的 MoonBit 代码。</noscript>
+  <div id="fault" class="warning" role="alert">等待 MoonBit 模块加载。若此提示持续显示，请用近期版本的浏览器打开 HTML 文件。</div>
+  @@BODY@@
+  <footer>
+    <div>@@MOD@@&#64;@@VER@@ · MoonBit JS · 发行提交 <a href="@@REPO@@/commit/@@HEAD@@" rel="noreferrer" target="_blank">@@ABBR@@</a></div>
+    <div>页面在本机计算，打开外部链接才需联网。</div>
+  </footer>
+  <details class="lic"><summary>实现、校验与开源许可</summary>
+    <p>这是独立的下游应用。输入由浏览器传递给 Mooncakes 模块编译出的 JavaScript。演示源码和测试位于公开仓库的 tools/playground。在仓库根目录运行 node tools/playground/build.mjs 可以重新生成此页。</p>
+    <p class="mono">@@MOD@@&#64;@@VER@@<br>编译输出 SHA-256　@@SHA@@</p>
+    <pre>@@LICENSE@@</pre>
+  </details>
+</main>
+<script id="archive" type="application/json">@@DATA@@</script>
+<script id="moon-engine">
+const engine = (() => {
+const exports = {};
+@@ENGINE@@
+return Object.freeze(exports);
+})();
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 4});
+const write = (id, text) => { $(id).textContent = text; };
+const archive = JSON.parse($('archive').textContent);
+const show = (id, visible) => { $(id).hidden = !visible; };
+const json = obj => JSON.stringify(obj,null,2);
+const safe = fn => (...args) => {
+  try { fn(...args); show('fault',false); }
+  catch (err) { write('fault','本次运行失败　'+err.message); show('fault',true); console.error(err); }
+};
+const choose = (group,val) => {
+  for (const button of $(group).querySelectorAll('button[data-value]')) {
+    button.setAttribute('aria-pressed',String(button.dataset.value===String(val)));
+  }
+};
+const buttons = (id,callback) => {
+  for (const el of $(id).querySelectorAll('button[data-value]')) el.addEventListener('click',safe(()=>callback(el.dataset.value)));
+};
+const field = (name,value,note='') => {
+  const box=document.createElement('div'); box.className='field';
+  for(const [tag,text] of [['small',name],['strong',value],['span',note]]) {
+    const el=document.createElement(tag);el.textContent=text;box.append(el);
+  }
+  return box;
+};
+@@JS@@
+</script>
+</body>
+</html>

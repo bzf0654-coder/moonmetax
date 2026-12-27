@@ -1,0 +1,10 @@
+import {
+  "bzf0654-coder/moonmetax" @mx,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "cjs" } },
+)

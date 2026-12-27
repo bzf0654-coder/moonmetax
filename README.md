@@ -2,6 +2,8 @@
 
 MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 或 C500 的 Triton 程序及可解释的调度。C500 连续 BF16 矩阵乘还可以生成原生 MACA C++。Python 执行器在当前 stream 上执行设备代码。
 
+**浏览器演示**　安装 MoonBit 和 Node.js 24 后，在仓库根目录运行 `node tools/playground/build.mjs`，打开 `.moonmetax/review/demo.html`。也可从 [CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) 的成功运行中下载 `cpu-review-ubuntu-latest` 并解压。页面离线执行编译和历史回放，可查看尾块、改变调度或检查首五失败的原型。[演示步骤](docs/ACCEPTANCE.md#浏览器演示)
+
 **只用 MoonBit 验证核心**　在仓库或 [0.3.0 发布包](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0)的根目录运行 `moon test --target wasm,wasm-gc --deny-warn`。库不依赖 Python、Node.js 或 GPU。详见[编译器独立运行与各语言分工](docs/ARCHITECTURE.md#独立运行-moonbit-核心)。
 
 在整卡 C500 上，[2048³ BF16 连续矩阵乘原型 AK8](docs/C500_MMA.md)的独立设备任务中位数为 **87.6205 µs，196.07 TFLOP/s**，达到同卡 8192³ 实测标尺的 **86.40%**。90% 目标仍差 3.505 µs。默认的 `paired` 生成入口已通过源码、编译、驻留和 CPU 检查，设备复验待完成。可选的 [XOR 布局](docs/C500_MMA.md#两种-a-面板布局)已通过 CPU 数值和共享地址检查，尚无设备成绩。

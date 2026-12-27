@@ -1,0 +1,108 @@
+<nav class="choices tabs" id="tabs" aria-label="切换演示">
+  <button data-value="group">分组与融合</button>
+  <button data-value="panel">C500 代码生成</button>
+  <button data-value="history">实测回放</button>
+</nav>
+<section class="layout" id="group">
+  <aside class="box">
+    <div class="spread"><h2>算子输入</h2><span class="key">C550 · BF16</span></div>
+    <div class="panel"><label class="label" for="kind">算子</label><select id="kind">
+      <option value="fused">分组 SwiGLU · 双投影</option>
+      <option value="group">分组 GEMM · 单投影</option>
+    </select></div>
+    <div class="panel"><div class="label">分组偏移表</div>
+      <div class="choices" id="offsetmode" role="group" aria-label="分组偏移表">
+        <button data-value="empty">含空组</button><button data-value="equal">近似均分</button><button data-value="invalid">错序</button>
+      </div>
+      <div class="key spec" id="offsets"></div>
+    </div>
+    <div class="panel"><div class="label">调度方式</div><div class="choices" id="mode" role="group" aria-label="调度方式">
+      <button data-value="static">静态</button><button data-value="persistent">常驻</button>
+    </div></div>
+    <hr class="split"><h3>怎样读分块图</h3>
+    <p class="note">每个实色块代表一个有效任务。点选色块查看所属组和实际行列范围。横线槽没有对应的输出，空组不贡献有效计算量。</p>
+    <p class="note">计算量只统计矩阵投影。最小字节按有效元素和偏移表合计，未统计重复读取和缓存事务。</p>
+  </aside>
+  <div class="stack">
+    <div class="box">
+      <div class="spread"><h2>变长矩阵任务分配</h2><span id="shape" class="key"></span></div>
+      <div class="fields" id="gfields"></div>
+      <div class="warning" id="gbad" role="status" hidden></div>
+      <div id="graph">
+        <div class="spread small"><span id="gcaption"></span><span id="block" class="mono"></span></div>
+        <div id="tiles" role="group" aria-label="选择任务"></div>
+        <div id="tile" class="notice" aria-live="polite"></div>
+        <p class="note" id="gfoot"></p>
+      </div>
+    </div>
+    <section class="box">
+      <div class="spread"><h2>小矩阵数值核验</h2><span class="pill">CPU 参考</span></div>
+      <p class="note">独立的三组 SwiGLU 样例，偏移为 [0, 1, 1, 2]。中间组为空。改变第一行的输入，观察两次 BF16 投影舍入后的输出。</p>
+      <div class="reference"><label for="scale">输入 x[0] <output id="xval"></output><input id="scale" type="range" min="-2" max="3" value="1" step="0.25"></label><div class="result"><small>两行输出</small><div class="mono" id="reference"></div></div></div>
+    </section>
+    <details class="box slim"><summary>查看输入、调度和 Triton 源码</summary><pre id="graw" class="code"></pre></details>
+  </div>
+</section>
+<section class="layout" id="panel" hidden>
+  <aside class="box">
+    <div class="spread"><h2>原生面板设置</h2><span class="key">BF16</span></div>
+    <div class="panel"><label for="pipeline" class="label">流水调度</label><select id="pipeline">
+      <option value="triple">三页 · triple</option>
+      <option value="double">双页 · double</option>
+      <option value="triple_prefetch">三页预取 · triple_prefetch</option>
+    </select></div>
+    <div class="panel"><label for="route" class="label">形状与目标卡</label><select id="route">
+      <option value="aligned">C500 · 2048 × 2048 × 2048</option>
+      <option value="tail">C500 · 2048 × 2050 × 2048</option>
+      <option value="wrong">C550 · 请求 C500 专用路径</option>
+    </select></div>
+    <hr class="split">
+    <p class="note">这个原生实现要求 C500、BF16 和对齐分块。N 不能被 256 整除时检查回退。目标卡不匹配时查看编译错误。</p>
+    <p class="note">本页只生成源码、核对资源。实际编译、驻留、正确性与耗时还需在设备上验证。</p>
+  </aside>
+  <div class="stack">
+    <section class="box">
+      <div class="spread"><h2>编译结果</h2><span class="pill" id="routeStatus"></span></div>
+      <div class="fields" id="pfields"></div>
+      <div class="notice" id="pmessage" role="status"></div>
+      <div id="pipelineStats">
+        <h3 class="subhead">同一形状的静态资源对照</h3>
+        <div id="pipelineRows"></div>
+        <p class="note">每块发布次数由编译器调度模型计算。共享内存减少或屏障变少，都不能直接推算加速比。</p>
+      </div>
+    </section>
+    <section class="box">
+      <div class="spread"><h2 id="sourceTitle">生成源码</h2><div class="compact" id="sourceType"><button data-value="native">MACA C++</button><button data-value="triton">Triton</button><button data-value="config">输入</button></div></div>
+      <pre id="psource" class="code" tabindex="0"></pre>
+    </section>
+  </div>
+</section>
+<section class="layout" id="history" hidden>
+  <aside class="box">
+    <div class="spread"><h2>历史原型</h2><span class="key">C500 · BF16</span></div>
+    <p class="note">整卡连续 2048³ 矩阵乘，使用两端图重放。按设备任务中位数列出 177 个有实测记录的原型。另有 34 个提前停止，未分配时间。</p>
+    <div class="panel"><label for="candidate" class="label">原型编号</label><select id="candidate"></select></div>
+    <div class="compact" id="quick"><button data-value="AK8">AK8 · 最快合格项</button><button data-value="AK5">AK5 · 首五失败</button></div>
+    <hr class="split">
+    <h3>同机参考</h3>
+    <p class="note" id="anchors"></p>
+    <p class="note">每个原型有独立的 160 个设备任务和 100 次同步调用。两批数据分别计算，不能相减推算主机开销。</p>
+    <p class="note">回放保留原漂移判定，不对旧结果重排取样。首五用每腿均值，首二十用每腿中位数。</p>
+  </aside>
+  <div class="stack">
+    <section class="box">
+      <div class="spread"><h2 id="hHeading">同机参考达成率</h2><span id="valid" class="pill"></span></div>
+      <div class="fields" id="hfields"></div>
+      <div class="ruler"><span id="rate"></span><i title="90% 目标"></i></div>
+      <div class="spread small"><span>0%</span><span>目标 90%　/　参考 100%</span></div>
+      <div id="gap" class="notice" role="status"></div>
+      <p id="archiveStats" class="note"></p>
+    </section>
+    <section class="box">
+      <div class="spread"><h2>同输入同步调用</h2><span class="key">C / X / X / C</span></div>
+      <div class="tablewrap"><table><thead><tr><th>窗口</th><th>对照 C</th><th>候选 X</th><th>最大漂移</th><th>结果</th></tr></thead><tbody id="legs"></tbody></table></div>
+      <p class="note">单位为 µs。两条候选腿都须快于对照均值，且收益须严格大于最大漂移。未通过任一窗口的原型不参与最快项排名。</p>
+    </section>
+    <details class="box slim"><summary>查看所选原型的逐次原始数据</summary><pre class="code" id="hraw"></pre></details>
+  </div>
+</section>

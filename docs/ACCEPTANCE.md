@@ -26,6 +26,16 @@ node tools/consumer.mjs --registry
 
 首个演示只需要 MoonBit，完整检查另需 Node.js 24 与 Python 3.10+。独立打包检查的外层使用 PowerShell 7.3+，也可按照[纯 MoonBit 入口](ARCHITECTURE.md#独立运行-moonbit-核心)直接运行解压后的库。最后一条从 Mooncakes 安装固定版本，需要网络。Windows 机器可在 `verify.mjs` 后加 `--python` 和解释器路径。[详细演示和输出](DEMO.md)
 
+## 浏览器演示
+
+在仓库根目录运行 `node tools/playground/build.mjs`，打开生成的 `.moonmetax/review/demo.html`。首次构建需联网解析已发布的 0.3.0 模块。索引和依赖已缓存时可加 `--cached` 跳过更新。页面工作时不依赖服务器、Python 或 GPU。
+
+1. 比较分组 GEMM 与分组 SwiGLU。选择任务 11 可以看到 13 × 9 的尾块。把偏移表切为错序，检查拒绝原因。下方独立小样例可直接改变输入，观察 CPU 数值参考的两行输出。
+2. 为 C500 生成 2048³ 的 BF16 矩阵乘。切换双页和三页调度，查看 MACA 和 Triton 源码。把 N 改为 2050 检查回退，切到 C550 检查目标拒绝。资源估计只说明调度差别。
+3. 用原始计时复算 177 个历史原型，分别查看 AK8 和首五漂移失败的 AK5。可展开每个原型的 160 个设备任务及 100 次同步调用。页面不会产生新的设备成绩。
+
+[MoonBit 入口](../tools/playground/bridge.mbt)使用发行库的 `process`、`reference`、编译与回放接口。[构建脚本](../tools/playground/build.mjs)核对 27 个发行文件，运行[编译后测试](../tools/playground/check.mjs)，再内嵌脚本与历史数据。两平台工作流检查计算入口和脚本语法，随各自的 `cpu-review-*` 产物提供页面和 `browser-build.json`。
+
 ## 九项交付
 
 | 章程检查项 | 可复核证据 |

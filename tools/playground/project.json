@@ -1,0 +1,11 @@
+{
+  "NAME": "MoonMetaX",
+  "CLASS": "compiler",
+  "VER": "0.3.0",
+  "MOD": "bzf0654-coder/moonmetax",
+  "RELEASE": "636cb06f642d068b66812dba5f222718f3fa14ba",
+  "REPO": "https://github.com/bzf0654-coder/moonmetax",
+  "TAG": "OPERATOR COMPILER",
+  "LABEL": "从算子到设备代码",
+  "DESC": "在浏览器里运行 MoonBit 编译器，检查分组任务、生成沐曦设备源码，复算历史实测。"
+}

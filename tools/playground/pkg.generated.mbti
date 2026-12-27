@@ -1,0 +1,19 @@
+// Generated file, DON'T EDIT IT
+package "review/moonmetax_demo"
+
+// Values
+pub fn analyze_spec(String, String) -> String
+
+pub fn compile_spec(String) -> String
+
+pub fn grouped_reference(Double) -> String
+
+pub fn replay_calls(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
