@@ -5,7 +5,7 @@ import { execFileSync as run } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync as read, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve, relative } from 'node:path';
+import { dirname, join, resolve, relative, posix, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { checkEngine } from './check.mjs';
@@ -29,14 +29,21 @@ const version = JSON.parse(run('moon', ['version', '--all', '--json'], { encodin
 const compiler = version.find(item => item.name === 'moonc');
 // moon version abbreviates the home directory even in JSON output.
 // Node's filesystem API interprets a literal "~" as a relative directory.
-function expandHome(path) {
-  if (path === '~') return homedir();
-  if (/^~[\\/]/.test(path)) return join(homedir(), path.slice(2));
+function expandHome(path, home = homedir(), combine = join) {
+  if (path === '~') return home;
+  if (/^~[\\/]/.test(path)) return combine(home, ...path.slice(2).split(/[\\/]/));
   return path;
 }
-assert.equal(expandHome('~/.moon/bin/moonc'), join(homedir(), '.moon', 'bin', 'moonc'));
-assert.equal(expandHome('~\\.moon\\bin\\moonc.exe'), join(homedir(), '.moon', 'bin', 'moonc.exe'));
-assert.equal(expandHome('/opt/toolchain'), '/opt/toolchain');
+// Run both path implementations on every CI platform. A POSIX join does
+// not treat embedded backslashes in a Windows path as separators.
+for (const [paths, home] of [[posix, '/home/demo'], [win32, 'C:\\demo']]) {
+  for (const input of ['~/.moon/bin/moonc', '~\\.moon\\bin\\moonc.exe']) {
+    const binary = input.endsWith('.exe') ? 'moonc.exe' : 'moonc';
+    const expected = paths.join(home, '.moon', 'bin', binary);
+    assert.equal(expandHome(input, home, paths.join), expected);
+    assert.equal(expandHome(expected, home, paths.join), expected);
+  }
+}
 const toolRoot = process.env.MOON_TOOLCHAIN_ROOT
   ? expandHome(process.env.MOON_TOOLCHAIN_ROOT)
   : dirname(dirname(expandHome(compiler.path)));
