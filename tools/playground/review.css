@@ -98,7 +98,20 @@ button.primary:hover{filter:brightness(.93)}
 #sourceNotice{white-space:pre-line}
 @media(max-width:970px){.author{grid-template-columns:minmax(0,1fr)}.author textarea{height:260px}}
 @media(max-width:600px){.tabs button{flex:1 0 46%}#examples button{flex:1 0 45%}#fileType button{flex-grow:1}}
-.tabs{max-width:860px}
+.tabs{max-width:990px}
+#tileInput{height:270px}
+#planning .guide{margin-top:10px}
+#planning .rtable{max-height:464px}
+#tileRows button{padding:5px 9px;border:1px solid var(--line);font:600 13px/1.45 var(--mono)}
+#tileRows button[aria-pressed=true]{color:white;background:var(--a)}
+#tileRows tr:has([aria-pressed=true]) td{background:var(--tint)}
+#tileRejected,#tileStatus{white-space:pre-line;overflow-wrap:anywhere}
+#planning .spread{flex-wrap:wrap}
+#planning .primary{white-space:nowrap}
+#tileFilter{display:inline;width:auto;height:auto;vertical-align:middle}
+#planning .spread .small{flex:1 1 220px}
+#planning #tileResults .small{text-align:right}
+@media(max-width:540px){#planning #tileResults .small{text-align:left}#tileExamples button{font-size:12px;padding:7px 9px}}
 .roofControls{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:end;gap:18px}
 .roofControls>div{min-width:0}
 .roofControls select{width:100%}

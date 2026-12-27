@@ -38,6 +38,17 @@ moon add bzf0654-coder/moonmetax@0.3.0
 
 连续输入还可试用[三页调度](docs/C500_MMA.md#三页调度)。在 2048³ 上，每块共享内存从 64 KiB 降到 60 KiB，块内发布屏障从 32 次减至 21 次。两种预取时点均通过 CPU 模型检查，实际设备耗时待测。
 
+## 为分组算子选择分块
+
+在离线演示中打开「分块对比」或运行以下命令。默认示例用三组非空输入比较 SwiGLU 的补齐开销、逻辑访存和程序负载。可将合法配置导出到编译器。[分块对比与示例结果](docs/GROUPED_TILES.md)
+
+```sh
+cd tools/playground
+moon update
+moon run cmd/tiles --target wasm-gc -- --example
+cd ../..
+```
+
 ## 用 MoonBit 复算 C550 的 13 个样例
 
 从仓库根目录执行。首次下载依赖需要网络。复算只用 CPU，无需 Python、Node.js 或 GPU。

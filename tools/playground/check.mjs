@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 // Exercise the compiled MoonBit exports with the exact page inputs.
 // DOM-level checks are separate from this portable CI test.
-export function checkEngine(engine, data, cliReport) {
+export function checkEngine(engine, data, cliReport, tileReport) {
+  const planner = checkTiles(engine,tileReport);
   const diagnostics = JSON.parse(engine.auditC550(JSON.stringify(data.c550)));
   assert.equal(diagnostics.ok, true, JSON.stringify(diagnostics.error));
   assert.deepEqual(diagnostics, cliReport, 'Wasm-GC and browser reports must agree');
@@ -97,7 +98,51 @@ export function checkEngine(engine, data, cliReport) {
   assert.equal(stats.AK8.median_us.toFixed(4), '87.6205');
   assert.equal(calls.results.AK5.first5.synchronized_call_us.passes_drift, false);
   return { pipelines: 3, prototypes: ids.length, eligible: eligible.length, paired: calls.samples, device: 'pending',
-    c550: diagnostics.counts, rejected_c550_changes: rejected };
+    c550: diagnostics.counts, rejected_c550_changes: rejected, planner };
+}
+
+// Recompile the selected alternatives and independently check the six
+// static costs. Every excluded row must have a concrete frontier witness.
+function checkTiles(engine, cli) {
+  const spec = JSON.parse(engine.sampleTiles());
+  const compare = input => JSON.parse(engine.compareTiles(JSON.stringify(input)));
+  const r = compare(spec);
+  assert.deepEqual(r,cli);
+  assert.equal(r.device_validation,'pending');
+  assert.equal(r.baseline,'32x64x32');
+  assert.deepEqual([r.candidates.length,r.frontier.length,r.rejected.length],[8,7,1]);
+  assert.equal(r.candidates.at(-1).dominated_by,'16x32x64');
+  assert.equal(r.rejected[0].id,'128x128x64');
+  const {tiles,...grid} = spec;
+  const all = compare(grid);
+  assert.equal(all.candidates.length+all.rejected.length,48);
+  const costs = p => [p.tiled_flops,p.accesses.tensor_bytes,p.scheduled_slots,
+    p.k_steps,p.shared_estimate_bytes,p.accumulator_elements];
+  const dominates = (a,b) => a.every((v,i)=>v<=b[i]) && a.some((v,i)=>v<b[i]);
+  for (const report of [r,all]) {
+    for (const p of report.candidates) {
+      const build = JSON.parse(engine.compileSpec(JSON.stringify(p.operator)));
+      assert.equal(build.ok,true);
+      assert.equal(build.device_validation,'pending');
+      assert.deepEqual([build.schedule.block_m,build.schedule.block_n,build.schedule.block_k],p.tile);
+      assert.equal(build.schedule.shared_estimate_bytes,p.shared_estimate_bytes);
+      assert.equal(build.task_bound,p.scheduled_slots);
+      assert.equal(build.workload.matrix_flops,report.matrix_flops);
+      const better=report.candidates.filter(q=>dominates(costs(q),costs(p)));
+      assert.equal(report.frontier.includes(p.id),better.length===0);
+      if (better.length) {
+        assert.ok(better.some(q=>q.id===p.dominated_by));
+        assert.ok(report.frontier.includes(p.dominated_by));
+      } else assert.equal(p.dominated_by,null);
+    }
+  }
+  const bad=compare({...spec,offsets:[0,2,1,92,137]});
+  assert.equal(bad.error.code,'invalid_contract');
+  const empty=compare({...spec,operator:{...spec.operator,m:0},offsets:[0,0,0,0,0]});
+  assert.equal(empty.status,'NoWork');
+  assert.deepEqual(empty.frontier,[]);
+  return {example:r.candidates.length,frontier:r.frontier.length,grid:48,
+    accepted:all.candidates.length,rejected:all.rejected.length};
 }
 
 // Exercise joins and invariants on a private copy of each changed field.

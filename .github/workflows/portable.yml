@@ -42,3 +42,6 @@ jobs:
           moon update
           moon test --target wasm-gc --release --deny-warn
           moon run cmd/roofline --target wasm-gc --deny-warn -- ../../validation
+      - name: Compare grouped tile schedules
+        working-directory: tools/playground
+        run: moon run cmd/tiles --target wasm-gc --deny-warn -- --example

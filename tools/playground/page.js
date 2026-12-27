@@ -312,7 +312,11 @@ $('saveRoof').onclick=safe(()=>{
   setTimeout(()=>URL.revokeObjectURL(href),1000);
 });
 function openTab(tab){
-  choose('tabs',tab);for(const k of ['group','panel','history','roofline','editor'])show(k,k===tab);
+  choose('tabs',tab);for(const k of ['group','planning','panel','history','roofline','editor'])show(k,k===tab);
+  if(tab==='planning'){
+    if(!$('tileInput').dataset.ready)tilePreset('fused');
+    return;
+  }
   if(tab==='roofline'){viewRoof();return;}
   if(tab==='editor'){
     if(!$('sourceText').dataset.ready){useExample('ssa');$('sourceText').dataset.ready='yes'}
@@ -333,6 +337,10 @@ $('reset').onclick=safe(()=>{
   if(diagnostic)$('roofCase').value='add';
   roofState.window='first20';roofState.reference='measured';
   for(const detail of $('roofline').querySelectorAll('details'))detail.open=false;
+  $('tileInput').value='';
+  delete $('tileInput').dataset.ready;
+  clearPlans('');
+  for(const detail of $('planning').querySelectorAll('details'))detail.open=false;
   $('sourceText').value='';
   delete $('sourceText').dataset.ready;
   invalidateSource();

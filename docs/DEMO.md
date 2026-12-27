@@ -2,6 +2,8 @@
 
 在公开仓库的 `main` 分支运行 `moon run examples/demo --target wasm-gc` 即可完成第一轮演示。示例只依赖 MoonBit，展示变长分组 SwiGLU 的编译、跳过空组、任务归属和 BF16 数值参考。只想在自己的项目使用库时，直接按 [Mooncakes 用法](../README.mbt.md) 安装。
 
+在[离线演示](PLAYGROUND.md)中，还能[比较分块](GROUPED_TILES.md)、生成设备代码、修改九齿 SSA 输入和[复算 C550 的实测标尺](ROOFLINE.md)。浏览器演示使用同一个 Mooncakes 版本，包含在仓库中独立开发的下游工具。
+
 ## 无 GPU 检查
 
 准备 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)、Node.js 24 和 Python 3.10+。本地验证版本为 MoonBit `0.1.20261218` / moonc `v1.0.0-rc3+59b6157b9`、Node.js 24、Python 3.12。CI 在 Ubuntu 和 Windows 安装官方当前工具链，运行同一检查并单独保留日志；还检查 schema 与运行器安装包。不同版本的实际支持以成功运行的日志为准。
@@ -18,7 +20,7 @@ Windows 若 `python` 不在 PATH，指定已安装解释器：
 node tools/verify.mjs --python 'C:/path/to/python.exe'
 ```
 
-该命令执行格式与类型检查，分别在 JS、Wasm 和 Wasm-GC 上运行 47 项 MoonBit 测试及 release 构建。随后检查独立演示、发布包、4 个下游用例、14 项 CLI 和 42 项 Python 测试、13 个示例的 C550 源码及调度参数、9 份配对计时档案、独立设备记录和 Python 语法。无需 GPU 依赖。日志保存在 `.moonmetax/review/run-*/`。Linux CI 另测 native。Windows 本地 native 需要 MSVC 或兼容的编译和链接环境。
+该命令执行格式与类型检查，分别在 JS、Wasm 和 Wasm-GC 上运行 51 项 MoonBit 测试及 release 构建。发行包保留 47 项，主分支多 4 项历史回放测试。随后检查独立演示、发布包、4 个下游用例、14 项 CLI 和 42 项 Python 测试、13 个示例的 C550 源码及调度参数、9 份配对计时档案、独立设备记录和 Python 语法。无需 GPU 依赖。日志保存在 `.moonmetax/review/run-*/`。Linux CI 另测 native。Windows 本地 native 需要 MSVC 或兼容的编译和链接环境。
 
 成功时日志包含以下行。
 

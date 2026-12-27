@@ -37,6 +37,7 @@ node tools/consumer.mjs --registry
 3. 用原始计时复算 177 个历史原型，分别查看 AK8 和首五漂移失败的 AK5。可展开每个原型的 160 个设备任务及 100 次同步调用。页面不会产生新的设备成绩。
 4. 在「自定义编译」中载入九齿单块 SSA，修改乘加常量并检查参考值。未定义的操作数会定位到对应指令。也可以直接输入算子 JSON 并下载生成的文件。[输入约定](PLAYGROUND.md#输入约定)
 5. 进入「C550 峰值距离」复算[13 个历史样例](ROOFLINE.md)。两套参照与两个计时窗口可切换。查看空组、隔列输入和双流时间线。命令行在 `tools/playground` 下执行 `moon update` 和 `moon run cmd/roofline --target wasm-gc -- ../../validation`。
+6. 点击「[分块对比](GROUPED_TILES.md)」修改输入、切换常驻调度，再导出选中的分块配置。检查表中所有候选使用相同逻辑数据。只有通过资源检查的分块才进入对比。
 
 [MoonBit 入口](../tools/playground/bridge.mbt)使用发行库的 `process`、`reference`、编译与回放接口。[构建脚本](../tools/playground/build.mjs)核对 27 个发行文件，运行[编译后测试](../tools/playground/check.mjs)，再内嵌脚本与历史数据。两平台工作流检查计算入口和脚本语法，随各自的 `cpu-review-*` 产物提供页面和 `browser-build.json`。
 
@@ -48,7 +49,7 @@ node tools/consumer.mjs --registry
 | 2. 公开 GitHub 及真实历史 | [公开仓库](https://github.com/bzf0654-coder/moonmetax) 与 [提交时间线](https://github.com/bzf0654-coder/moonmetax/commits/main/)。本期实质更新列于 [CHANGELOG](../CHANGELOG.md) |
 | 3. 结构和核心功能 | [架构](ARCHITECTURE.md) 与 [合同](SPECIFICATION.md) 覆盖表达式、转置、归约、RMSNorm、普通与分组矩阵乘、分组 SwiGLU、资源限制和已有内核接入 |
 | 4. README 和复现 | [仓库入口](../README.md) 说明用途、安装、构建、示例、产物格式及设备环境。[库说明](../README.mbt.md) 提供可在下游模块运行的代码 |
-| 5. 持续集成 | [Ubuntu 和 Windows](../.github/workflows/ci.yml) 执行检查、构建、测试、独立安装、演示及归档核对。Ubuntu 另跑 native。[macOS](../.github/workflows/portable.yml) 执行 Wasm-GC 检查、优化构建、测试、README 示例和 C550 复算。以[同一提交的公开任务](https://github.com/bzf0654-coder/moonmetax/actions)为准 |
+| 5. 持续集成 | [Ubuntu 和 Windows](../.github/workflows/ci.yml) 执行检查、构建、测试、独立安装、演示及归档核对。Ubuntu 另跑 native。[macOS](../.github/workflows/portable.yml) 执行 Wasm-GC 检查、优化构建、测试、README 示例、C550 复算和分块对比。以[同一提交的公开任务](https://github.com/bzf0654-coder/moonmetax/actions)为准 |
 | 6. 可运行示例 | [独立 MoonBit 演示](../examples/demo/main.mbt) 在 main 分支直接执行，另有 [13 份输入](../examples)。库文档的归约、变长分组、三页调度和目标差距四个示例由下游项目直接执行 |
 | 7. 核心路径测试 | [原有语义](../compiler_wbtest.mbt)、[数值和错误](../numerical_wbtest.mbt)、[调度覆盖](../dispatch_test.mbt)、[时间统计](../timing_test.mbt)、[设备样本](../attainment_test.mbt)、[CLI 与适配器](../tests)。包括拒绝错误合同、尾块、空组、常驻多轮、缓存冲突和损坏计时文件 |
 | 8. Mooncakes 发布 | [bzf0654-coder/moonmetax 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) 和 [Git 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.3.0)。用 `moon view bzf0654-coder/moonmetax` 查看版本，再运行上面的 `--registry` 核对下游安装 |
@@ -60,7 +61,7 @@ node tools/consumer.mjs --registry
 
 ## 0.3.0 本地复核
 
-在 Windows、MoonBit `0.1.20261218`、Node.js 24、Python 3.12 下执行一键检查。0.3.0 发行库每个后端有 47 项 MoonBit 测试。main 另含 4 项[逐次计时回放测试](../tests/replay/replay_test.mbt)，共 51 项。另有 4 个独立下游用例、14 项 CLI 和 42 项 Python 测试。下游检查比对 27 个库文件。[独立应用](PLAYGROUND.md)的 32 项测试包含 10 项输入、编译与 CPU 参考测试和 22 项[性能数据复算测试](ROOFLINE.md)。构建另对整份存档做 22 项故障注入。该应用与测试不计入发行库。
+在 Windows、MoonBit `0.1.20261218`、Node.js 24、Python 3.12 下执行一键检查。0.3.0 发行库每个后端有 47 项 MoonBit 测试。main 另含 4 项[逐次计时回放测试](../tests/replay/replay_test.mbt)，共 51 项。另有 4 个独立下游用例、14 项 CLI 和 42 项 Python 测试。下游检查比对 27 个库文件。[独立应用](PLAYGROUND.md)的 48 项测试包含 10 项输入、编译与 CPU 参考测试、22 项[性能数据复算测试](ROOFLINE.md)和 16 项[分块与负载测试](GROUPED_TILES.md)。构建另对整份存档做 22 项故障注入。该应用与测试不计入发行库。
 
 每次 CPU 工作流使用[摘要脚本](../tools/ci-summary.mjs)从当次日志提取各后端通过数、源码核验数、设备归档范围、日志报告、ZIP 和内容摘要。点击任务中的 `MoonMetaX CPU review` 通知可查看。
 

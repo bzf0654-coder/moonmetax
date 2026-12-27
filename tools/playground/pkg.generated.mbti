@@ -6,6 +6,8 @@ pub fn analyze_spec(String, String) -> String
 
 pub fn audit_c550(String) -> String
 
+pub fn compare_tiles(String) -> String
+
 pub fn compile_spec(String) -> String
 
 pub fn grouped_reference(Double) -> String
@@ -15,6 +17,8 @@ pub fn inspect_program(String, String) -> String
 pub fn replay_calls(String) -> String
 
 pub fn sample_ssa() -> String
+
+pub fn sample_tiles() -> String
 
 // Errors
 

@@ -113,7 +113,9 @@ const cliReport = JSON.parse(run('moon', reportArgs, { encoding:'utf8', maxBuffe
 const badPath = spawnSync('moon', [...reportArgs.slice(0,-2), 'missing-input', '--json'], { encoding:'utf8' });
 assert.equal(badPath.status, 1);
 assert.match(JSON.parse(badPath.stdout).error, /missing-input[\\/]c550_contracts\.json/);
-const checks = checkEngine(exports, data, cliReport);
+const tileReport = JSON.parse(run('moon', ['run','cmd/tiles','--target','wasm-gc','--deny-warn','--','--example','--json'],
+  { encoding:'utf8', maxBuffer:1024*1024 }));
+const checks = checkEngine(exports, data, cliReport, tileReport);
 assert.deepEqual(command, JSON.parse(exports.inspectProgram(exports.sampleSSA(), 'ssa')));
 const notices = ['LICENSE'];
 const legal = [
@@ -125,7 +127,7 @@ const values = {
   ...config, HEAD: RELEASE, ABBR: RELEASE.slice(0, 7), ENGINE: engine, SHA: hash(engine),
   DATA: JSON.stringify(data).replaceAll('<', '\\u003c'),
   LICENSE: legal.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-  BODY: text('body.html'), CSS: text('review.css'), JS: text('page.js'),
+  BODY: text('body.html'), CSS: text('review.css'), JS: text('page.js') + '\n' + text('tiles.js'),
 };
 const html = text('template.html').replace(/@@([A-Z]+)@@/g, (_, k) => {
   assert.ok(Object.hasOwn(values, k), 'Missing template key ' + k);
@@ -139,7 +141,7 @@ for (const [, source] of scripts) new Script(source);
 assert.ok(html.includes("connect-src 'none'"));
 // Hash only authored sources. Exclude installed packages, caches, generated
 // binaries and OS-dependent path separators from the portable identity.
-const sourcePaths = ['.', 'cmd/inspect', 'cmd/roofline', 'roofline'].flatMap(dir => readdirSync(dir, { withFileTypes: true })
+const sourcePaths = ['.', 'cmd/inspect', 'cmd/roofline', 'cmd/tiles', 'roofline', 'planner'].flatMap(dir => readdirSync(dir, { withFileTypes: true })
   .filter(entry => entry.isFile() && /\.(?:mbt|mbti|mod|pkg|js|mjs|json|css|html)$/.test(entry.name))
   .map(entry => posix.join(dir, entry.name))).sort();
 const sources = sourcePaths.map(path => [path, hash(text(path).replaceAll('\r\n', '\n'))]);
@@ -151,6 +153,7 @@ const report = {
 };
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'demo.html'), html);
+writeFileSync(join(out, 'grouped-tiles.json'), JSON.stringify(tileReport,null,2) + '\n');
 writeFileSync(join(out, 'c550-report.json'), JSON.stringify(cliReport,null,2) + '\n');
 writeFileSync(join(out, 'browser-build.json'), JSON.stringify(report, null, 2) + '\n');
 if (process.env.GITHUB_ACTIONS === 'true') {

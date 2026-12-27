@@ -1,10 +1,57 @@
 <nav class="choices tabs" id="tabs" aria-label="切换演示">
   <button data-value="group">分组与融合</button>
+  <button data-value="planning">分块对比</button>
   <button data-value="panel">C500 代码生成</button>
   <button data-value="history">C500 实测回放</button>
   <button data-value="roofline">C550 峰值距离</button>
   <button data-value="editor">自定义编译</button>
 </nav>
+<section class="stack" id="planning" hidden>
+  <div class="box">
+    <div class="spread">
+      <h2>分组算子的分块对比</h2>
+      <div class="compact" id="tileExamples" role="group" aria-label="分块输入示例">
+        <button data-value="fused">变长 SwiGLU</button><button data-value="resident">多轮常驻</button><button data-value="empty">全空组</button>
+      </div>
+    </div>
+    <details id="tileInputBox" class="guide">
+      <summary>编辑形状、偏移表和候选分块</summary>
+      <label class="label subhead" for="tileInput">算子与对比配置 · JSON</label>
+      <textarea id="tileInput" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <div class="spread subhead">
+        <p class="small">每组分块按 M、N、K 排列。省略 tiles 可检查默认的 48 个组合。偏移表应从 0 开始、单调不减，终点为 M。</p>
+        <button class="primary" id="runTiles">重新比较</button>
+      </div>
+    </details>
+    <div class="notice" id="tileStatus" role="status"></div>
+    <div id="tileResults">
+      <div class="fields" id="tileStats"></div>
+      <div class="spread">
+        <h3>与原始分块比较</h3>
+        <label class="small" for="tileFilter"><input type="checkbox" id="tileFilter"> 只看原始和未被支配的方案</label>
+      </div>
+      <div class="rtable" tabindex="0">
+        <table aria-label="各分块的静态开销">
+          <thead><tr><th>分块 M × N × K</th><th>补齐后 FLOPs</th><th>张量读写 B</th><th>偏移读取 B</th><th>任务 / 槽</th><th>K 轮</th><th>共享 KiB</th><th>累加元素</th><th>支配它的方案</th></tr></thead>
+          <tbody id="tileRows"></tbody>
+        </table>
+      </div>
+      <p class="note">点选分块查看细节。若另一方案在六项静态开销上均不更高，且至少一项更低，就称它支配当前方案。未被支配的方案仍需在真机实测。</p>
+      <p class="note" id="tileRejected"></p>
+    </div>
+  </div>
+  <div class="box" id="tileDetails" hidden>
+    <div class="spread"><h2 id="tileHeading">分块细节</h2>
+      <div class="compact"><button class="outline" id="saveTiles">保存完整对比</button><button class="primary" id="saveOperator">保存算子 JSON</button></div>
+    </div>
+    <div class="fields" id="tileDifferences"></div>
+    <p id="tileLoad" class="small"></p>
+    <p id="tileAccess" class="note"></p>
+    <details class="guide">
+      <summary>查看输入与生成的 Triton 源码</summary><pre id="tileCode" class="code" tabindex="0"></pre>
+    </details>
+  </div>
+</section>
 <section class="stack" id="roofline" hidden>
   <div class="box">
     <div class="spread"><div><h2>C550 · 双锚点复算</h2><p class="note">25% 分片 · 13 组历史样例 · 设备时长与完整调用分别比较</p></div>

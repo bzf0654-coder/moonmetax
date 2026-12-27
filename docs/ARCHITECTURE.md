@@ -38,6 +38,10 @@ moon run cmd/main --target wasm-gc -- --analyze '{"kind":"matmul","m":2048,"n":2
 
 从源码仓库还可以运行 `pwsh -NoProfile -File tools/verify-core.ps1`。脚本在独立目录解压当前 ZIP，逐文件与仓库核对。它将子进程 PATH 限为工具链目录，使用新的空 MoonBit 缓存，拒绝环境中可直接调用的 Python、Node 与 Git，再运行构建、测试、源码生成、调度和错误目标检查。脚本只负责调用和比对结果。也可以用 `-Package` 指定下载的同版本 ZIP。
 
+## 使用发行库开发下游工具
+
+[独立应用](../tools/playground/moon.mod)直接从 Mooncakes 解析依赖。[九齿 SSA 前端](../tools/playground/ninetoothed.mbt)将受限的单块映射转换为表达式树。[分块对比](GROUPED_TILES.md)使用 `matrix_plan` 检查每个候选，计算按组补齐、逻辑读写和程序负载。使用者可以把入选配置交给 `compile` 生成源码。[C550 复算器](ROOFLINE.md)调用 `workload`、`replay` 和 `summarize_legs`，在 CPU 上交叉核对历史计数与双流区间。浏览器只提供输入、呈现和下载，以上核心计算均用 MoonBit 实现。
+
 ## 扩展算子
 
 逐元素和归约接受表达式树，新公式可在已有原语中组合。转置和矩阵乘是独立的循环结构。当前属于可运行的算子编译器第一版，后续以结构化循环、索引和分段域扩展现有类型；新增原语须同时交付合法性规则、CPU 参考和后端测试。
