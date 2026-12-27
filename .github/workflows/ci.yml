@@ -37,6 +37,10 @@ jobs:
           & $installer
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "$env:USERPROFILE/.moon/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Verify compiler and test optimized library
+        run: |
+          node tools/check-moonc.mjs
+          moon test --target js,wasm,wasm-gc --release --deny-warn
       - name: Reproduce CPU review
         run: node tools/verify.mjs --python python
       - name: Check extracted MoonBit module with only the toolchain on PATH
@@ -46,11 +50,13 @@ jobs:
         run: node tools/playground/build.mjs
       - name: Native library tests on Linux
         if: runner.os == 'Linux'
-        run: moon test --target native --deny-warn
+        run: |
+          moon test --target native --deny-warn
+          moon test --target native --release --deny-warn
       - name: Check public interfaces
         run: |
           moon info
-          git diff --exit-code -- pkg.generated.mbti cmd/main/pkg.generated.mbti examples/demo/pkg.generated.mbti
+          git diff --exit-code -- '*.mbti'
       - name: Check authoring schema
         run: |
           python -m pip install jsonschema

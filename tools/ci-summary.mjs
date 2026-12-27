@@ -64,7 +64,15 @@ assert.equal(core.files,files);
 assert.equal(core.version,release.split('@')[1]);
 assert.ok(core.toolchain_only_path && core.native_source_generated && core.triton_fallback_generated);
 assert.ok(core.wrong_target_rejected && core.device_validation === 'pending');
-assert.deepEqual(core.tests,{wasm:tests.wasm,'wasm-gc':tests['wasm-gc']});
+// The immutable 0.3.0 archive has 47 library tests. The checkout also
+// exercises the public replay API as a separate downstream test package.
+const replayTests = (readFileSync('tests/replay/replay_test.mbt','utf8').match(/^test "/gm) ?? []).length;
+assert.ok(replayTests >= 4);
+assert.deepEqual(core.tests,{wasm:47,'wasm-gc':47});
+for (const target of ['js','wasm','wasm-gc']) {
+  assert.equal(tests[target],core.tests.wasm + replayTests,target + ' checkout vs published library');
+}
+summary.replayTests = replayTests;
 assert.deepEqual([core.active_tiles,core.publications_per_block],[104,21]);
 summary.isolatedCore = core;
 const line = JSON.stringify(summary);

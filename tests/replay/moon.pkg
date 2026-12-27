@@ -1,0 +1,3 @@
+import {
+  "bzf0654-coder/moonmetax" @mx,
+} for "test"
