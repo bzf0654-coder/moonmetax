@@ -1,6 +1,7 @@
 import {
   "bzf0654-coder/moonmetax" @mx,
   "moonbitlang/core/json",
+  "review/moonmetax_demo/roofline",
 }
 
 pkgtype(kind: "foreign_library")

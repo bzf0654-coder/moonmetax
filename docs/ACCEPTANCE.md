@@ -36,6 +36,7 @@ node tools/consumer.mjs --registry
 2. 为 C500 生成 2048³ 的 BF16 矩阵乘。切换双页和三页调度，查看 MACA 和 Triton 源码。把 N 改为 2050 检查回退，切到 C550 检查目标拒绝。资源估计只说明调度差别。
 3. 用原始计时复算 177 个历史原型，分别查看 AK8 和首五漂移失败的 AK5。可展开每个原型的 160 个设备任务及 100 次同步调用。页面不会产生新的设备成绩。
 4. 在「自定义编译」中载入九齿单块 SSA，修改乘加常量并检查参考值。未定义的操作数会定位到对应指令。也可以直接输入算子 JSON 并下载生成的文件。[输入约定](PLAYGROUND.md#输入约定)
+5. 进入「C550 峰值距离」复算[13 个历史样例](ROOFLINE.md)。两套参照与两个计时窗口可切换。查看空组、隔列输入和双流时间线。命令行在 `tools/playground` 下执行 `moon update` 和 `moon run cmd/roofline --target wasm-gc -- ../../validation`。
 
 [MoonBit 入口](../tools/playground/bridge.mbt)使用发行库的 `process`、`reference`、编译与回放接口。[构建脚本](../tools/playground/build.mjs)核对 27 个发行文件，运行[编译后测试](../tools/playground/check.mjs)，再内嵌脚本与历史数据。两平台工作流检查计算入口和脚本语法，随各自的 `cpu-review-*` 产物提供页面和 `browser-build.json`。
 
@@ -43,11 +44,11 @@ node tools/consumer.mjs --registry
 
 | 章程检查项 | 可复核证据 |
 | --- | --- |
-| 1. MoonBit 主实现 | [语义](../types.mbt)、[解码](../decode.mbt)、[调度](../schedule.mbt)、[生成](../emit.mbt)、[CPU 参考](../reference.mbt)、[矩阵分析](../matrix.mbt)、[原生面板](../panel.mbt)、[计时回放](../timing.mbt)和[达成率](../attainment.mbt) 均为 MoonBit。单独安装库可运行编译和分析，Python 脚本承担 GPU 运行、基线及采集 |
+| 1. MoonBit 主实现 | [语义](../types.mbt)、[解码](../decode.mbt)、[调度](../schedule.mbt)、[生成](../emit.mbt)、[CPU 参考](../reference.mbt)、[矩阵分析](../matrix.mbt)、[原生面板](../panel.mbt)、[计时回放](../timing.mbt)、[达成率](../attainment.mbt)和[历史诊断](../tools/playground/roofline/audit.mbt)均为 MoonBit。单独安装库可运行编译和分析，Python 脚本承担 GPU 运行、基线及采集 |
 | 2. 公开 GitHub 及真实历史 | [公开仓库](https://github.com/bzf0654-coder/moonmetax) 与 [提交时间线](https://github.com/bzf0654-coder/moonmetax/commits/main/)。本期实质更新列于 [CHANGELOG](../CHANGELOG.md) |
 | 3. 结构和核心功能 | [架构](ARCHITECTURE.md) 与 [合同](SPECIFICATION.md) 覆盖表达式、转置、归约、RMSNorm、普通与分组矩阵乘、分组 SwiGLU、资源限制和已有内核接入 |
 | 4. README 和复现 | [仓库入口](../README.md) 说明用途、安装、构建、示例、产物格式及设备环境。[库说明](../README.mbt.md) 提供可在下游模块运行的代码 |
-| 5. 持续集成 | [Ubuntu 和 Windows](../.github/workflows/ci.yml) 执行检查、构建、测试、独立安装、演示及归档核对。Ubuntu 另跑 native。[macOS](../.github/workflows/portable.yml) 执行 Wasm-GC 检查、优化构建、测试和 README 示例。以[同一提交的公开任务](https://github.com/bzf0654-coder/moonmetax/actions)为准 |
+| 5. 持续集成 | [Ubuntu 和 Windows](../.github/workflows/ci.yml) 执行检查、构建、测试、独立安装、演示及归档核对。Ubuntu 另跑 native。[macOS](../.github/workflows/portable.yml) 执行 Wasm-GC 检查、优化构建、测试、README 示例和 C550 复算。以[同一提交的公开任务](https://github.com/bzf0654-coder/moonmetax/actions)为准 |
 | 6. 可运行示例 | [独立 MoonBit 演示](../examples/demo/main.mbt) 在 main 分支直接执行，另有 [13 份输入](../examples)。库文档的归约、变长分组、三页调度和目标差距四个示例由下游项目直接执行 |
 | 7. 核心路径测试 | [原有语义](../compiler_wbtest.mbt)、[数值和错误](../numerical_wbtest.mbt)、[调度覆盖](../dispatch_test.mbt)、[时间统计](../timing_test.mbt)、[设备样本](../attainment_test.mbt)、[CLI 与适配器](../tests)。包括拒绝错误合同、尾块、空组、常驻多轮、缓存冲突和损坏计时文件 |
 | 8. Mooncakes 发布 | [bzf0654-coder/moonmetax 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) 和 [Git 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.3.0)。用 `moon view bzf0654-coder/moonmetax` 查看版本，再运行上面的 `--registry` 核对下游安装 |
@@ -59,13 +60,13 @@ node tools/consumer.mjs --registry
 
 ## 0.3.0 本地复核
 
-在 Windows、MoonBit `0.1.20261218`、Node.js 24、Python 3.12 下执行一键检查。0.3.0 发行库每个后端有 47 项 MoonBit 测试。main 另含 4 项[逐次计时回放测试](../tests/replay/replay_test.mbt)，共 51 项。另有 4 个独立下游用例、14 项 CLI 和 42 项 Python 测试。下游检查比对 27 个库文件。`tools/playground` 是单独的应用，10 项测试覆盖受限 SSA 降低、输入纠错、CPU 参考和公开接口。该应用的代码与测试不计入发行库。
+在 Windows、MoonBit `0.1.20261218`、Node.js 24、Python 3.12 下执行一键检查。0.3.0 发行库每个后端有 47 项 MoonBit 测试。main 另含 4 项[逐次计时回放测试](../tests/replay/replay_test.mbt)，共 51 项。另有 4 个独立下游用例、14 项 CLI 和 42 项 Python 测试。下游检查比对 27 个库文件。[独立应用](PLAYGROUND.md)的 32 项测试包含 10 项输入、编译与 CPU 参考测试和 22 项[性能数据复算测试](ROOFLINE.md)。构建另对整份存档做 22 项故障注入。该应用与测试不计入发行库。
 
 每次 CPU 工作流使用[摘要脚本](../tools/ci-summary.mjs)从当次日志提取各后端通过数、源码核验数、设备归档范围、日志报告、ZIP 和内容摘要。点击任务中的 `MoonMetaX CPU review` 通知可查看。
 
 核对跨系统打包时，请同时保留 `zip` 和 `contentSha256`。前者对应整个 ZIP 文件。后者使用下游安装后的原始字节，按 ASCII 相对路径升序排列 `[路径, SHA-256 小写十六进制]` 二元组数组，对无空白 JSON 的 UTF-8 编码求 SHA-256。路径统一为正斜线。比较前会拒绝额外、缺失或重复的 ZIP 文件，并逐字节核对源码。这样可以区分归档容器差异和真正的代码变化。
 
-- C550 分片的 13 个输入通过历史源码和调度比对，复算 2,500 次历史调用。
+- C550 分片的 13 个输入通过历史源码和调度比对，复算 2,500 次历史调用。 独立布局诊断的 1,200 次调用只用于连续与隔列的同值对照，未计入原成绩。
 - C500 整卡的 5 份配对归档保留 22,900 次调用。原生面板部分包含 17,700 次配对调用与 28,320 个独立任务。通过两档漂移检查的最快原型是 [AK8](ATTAINMENT.md)，86.40% 的分母为同卡 8192³ BF16 实测值。
 - [三页调度](C500_MMA.md#三页调度)共覆盖 28 条生成路线，[双阶段组合](C500_PACKED_PANEL.md)覆盖 18 种 CPU 布局和 6 个故障反例。两者均待设备复验。
 

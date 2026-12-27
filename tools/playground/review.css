@@ -98,3 +98,28 @@ button.primary:hover{filter:brightness(.93)}
 #sourceNotice{white-space:pre-line}
 @media(max-width:970px){.author{grid-template-columns:minmax(0,1fr)}.author textarea{height:260px}}
 @media(max-width:600px){.tabs button{flex:1 0 46%}#examples button{flex:1 0 45%}#fileType button{flex-grow:1}}
+.tabs{max-width:860px}
+.roofControls{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:end;gap:18px}
+.roofControls>div{min-width:0}
+.roofControls select{width:100%}
+#roofBars{display:grid;gap:14px;margin:22px 0 14px}
+.roofBar{display:grid;align-items:center;grid-template-columns:80px 1fr 85px;gap:14px;font-size:14px}
+.roofBar strong{text-align:right;font-variant-numeric:tabular-nums;color:var(--a)}
+.roofTrack{background:#edf0f8;overflow:hidden;border-radius:8px}
+.roofFill{height:14px;background:#455ecc;border-radius:inherit}
+.roofBar+.roofBar .roofFill{background:#078477}
+.roofBar+.roofBar strong{color:#087365}
+.rtable{width:100%;overflow:auto;max-height:320px;margin:14px 0}
+.rtable table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rtable th,.rtable td{font-size:13px;line-height:1.55;text-align:right;padding:10px 13px;border-bottom:1px solid var(--line)}
+.rtable th{background:var(--soft);color:var(--muted);position:sticky;top:0;z-index:1}
+.rtable th:first-child,.rtable td:first-child{text-align:left}
+.rtable tr:hover td{background:#f7f8ff}
+#eagerComparison{line-height:1.85}
+#roofline>.box>.spread{flex-wrap:wrap}
+#saveRoof{flex-shrink:0}
+#roofline .guide{min-width:0;margin-top:16px}
+#caseRaw{max-width:100%;white-space:pre}
+@media(max-width:860px){.roofControls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.roofControls>div:first-child{grid-column:1/-1}.tabs{flex-wrap:wrap}.tabs button{flex-basis:29%}}
+@media(max-width:600px){.tabs button{flex-basis:45%}.roofControls .choices button{font-size:12px;padding:8px 3px}.roofBar{grid-template-columns:63px 1fr 68px;gap:8px;font-size:13px}.rtable th,.rtable td{padding:8px 10px}.rtable td:first-child{position:sticky;left:0;background:white}.rtable th:first-child{left:0;z-index:2}#powerRows td:first-child{position:static}}
+@media(max-width:410px){.roofControls{grid-template-columns:minmax(0,1fr)}.roofControls .choices button{font-size:13px}}

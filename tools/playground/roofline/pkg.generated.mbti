@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "review/moonmetax_demo/roofline"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit(@json.Json, @json.Json, @json.Json, @json.Json, @json.Json) -> @json.Json raise
+
+pub fn describe(Error) -> String
+
+pub fn format_report(@json.Json) -> String raise
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

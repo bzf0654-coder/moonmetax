@@ -207,8 +207,113 @@ $('sourceText').onkeydown=safe(event=>{
 });
 buttons('examples',useExample);
 buttons('fileType',selectFile);
+// Round trip the very same five files as the portable command. Only the
+// formatting and visual selection are browser-specific.
+let diagnostic=null;
+const roofState={window:'first20',reference:'measured'};
+const roofPct=value=>(value*100).toFixed(2)+'%';
+function addCells(id,values){
+  const row=el('tr','');
+  for(const value of values)row.append(el('td',String(value)));
+  $(id).append(row);
+}
+function renderRoofControls(){
+  const a=diagnostic.anchors;
+  $('roofAnchors').replaceChildren(
+    field('持续拷贝',(a.copy_GBps/1000).toFixed(3)+' TB/s','读写合计 · 256 至 1024 MiB'),
+    field('原生 BF16',a.bf16_TFLOPS.toFixed(2)+' TFLOP/s','大矩阵持续计算'),
+    field('空调用下限',a.empty_eager_us.toFixed(2)+' µs','完整调用 · 不从设备时间扣除'));
+  $('controlRows').replaceChildren();
+  for(const r of diagnostic.swiglu_controls){
+    const w=r.first20,t=w.task_us;
+    addCells('controlRows',[r.name==='swiglu_no_empty'?'SwiGLU 去空组':'SwiGLU 改小分块',
+      t.baseline_us.toFixed(3),t.candidate_us.toFixed(3),t.speedup.toFixed(3)+'×',
+      w.host_us.speedup.toFixed(3)+'×','寄存器 '+w.registers.join(' → ')]);
+  }
+  for(const r of diagnostic.streams){
+    const w=r.first20,t=w.span_us,o=w.overlap.dual;
+    addCells('controlRows',[r.name==='dual_eager_vs_serial'?'直接调用双流':'同一图内双流',
+      t.baseline_us.toFixed(3),t.candidate_us.toFixed(3),t.speedup.toFixed(3)+'×',
+      w.host_us.speedup.toFixed(3)+'×',o.overlapping_calls+' / '+o.calls+' 次重叠']);
+  }
+  const large=a.large_gemm;
+  write('roofLimit','单独的大矩阵对照 · 2048³ BF16 持续执行 '+large.continuous_task_us.toFixed(3)+' µs，达到原生持续计算标尺的 '+roofPct(large.continuous_fraction)+'。隔离执行为 '+large.isolated_task_us.toFixed(3)+' µs。');
+  const power=diagnostic.power,counters=diagnostic.counters;
+  write('powerIntro','共 '+power.phases.length+' 个阶段、'+power.samples+' 个观测点，功耗标志 '+power.power_flags+' 次，热标志 '+power.thermal_flags+' 次。频率、功耗和温度使用各阶段的中位数。');
+  $('powerRows').replaceChildren();
+  for(const p of power.phases){
+    addCells('powerRows',[p.name,fmt(p.frequency_MHz.median),fmt(p.power_W.median),
+      fmt(p.limit_W.median),fmt(p.temperature_C.median),p.over_power_count+' / '+p.samples,p.thermal_count]);
+  }
+  const [continuous,strided]=counters.request_equivalents;
+  write('counterNote','四档标定的写入斜率倒数为 '+counters.write.inverse_slope.toFixed(3)+'，读取约 '+counters.read.inverse_slope.toFixed(3)+'。前轮加法的请求等效放大从 '+continuous.request_ratio.toFixed(3)+'× 增至 '+strided.request_ratio.toFixed(3)+'×，实际 HBM 字节仍未确认。周期推算频率跨 '+Math.floor(counters.implied_min_MHz)+' 到 '+Math.ceil(counters.implied_max_MHz)+' MHz，只有全局域，不能推算逐核不均或流水线占比。');
+}
+function viewRoof(){
+  if(!diagnostic){
+    const r=JSON.parse(engine.auditC550(JSON.stringify(archive.c550)));
+    if(!r.ok)throw Error(r.error.message);
+    diagnostic=r;
+    const options=r.operators.map(o=>new Option(o.name+' · '+o.dtype.toUpperCase(),o.name));
+    $('roofCase').replaceChildren(...options);
+    renderRoofControls();
+  }
+  const row=diagnostic.operators.find(o=>o.name===$('roofCase').value);
+  const source=archive.c550.diagnostic.records.find(o=>o.name===row.name);
+  const eager=archive.c550.eager.results.find(o=>o.artifact===row.name);
+  write('caseRaw',json({report:row,diagnostic_columns:archive.c550.diagnostic.columns,diagnostic:source,formal:eager}));
+  choose('timeMode',roofState.window);
+  choose('refMode',roofState.reference);
+  show('measuredWork',!!row.layout);
+  if(!row.layout){
+    write('caseCaption','NoWork · M 为 0，四个组都为空。没有启动设备任务，不计算耗时或达成率。');
+    return;
+  }
+  const w=row.work,r=row.roof,nominal=roofState.reference==='nominal';
+  const memory=nominal?r.nominal_memory_us:r.memory_us;
+  const math=nominal?r.nominal_compute_us:r.compute_us;
+  const time=nominal?r.nominal_roof_us:r.roof_us;
+  const window=row.layout[roofState.window];
+  const {m,n,k,groups}=row.shape;
+  const dims=m+' × '+n+(w.matrix_flops?' × '+k:'');
+  const padding=w.padding_fraction===null?'':'　·　矩阵补齐额外 '+roofPct(w.padding_fraction);
+  write('caseCaption',dims+'　·　'+fmt(w.effective_flops)+' 有效 FLOPs　·　'+fmt(w.min_bytes)+' 最少字节'+padding+
+    (groups>1?'　·　活跃组 '+w.active_groups+' / '+groups:''));
+  $('roofBars').replaceChildren();
+  $('roofRows').replaceChildren();
+  for(const [i,title] of ['连续输入','隔列跨步'].entries()){
+    const key=i===0?'baseline_us':'candidate_us';
+    const task=window.task_us[key],host=window.host_us[key];
+    const achieved=time/task;
+    const bar=el('div','','roofBar'),track=el('div','','roofTrack'),fill=el('div','','roofFill');
+    fill.style.width=Math.min(100,achieved*100)+'%';
+    track.append(fill);
+    bar.append(el('span',title),track,el('strong',roofPct(achieved)));
+    $('roofBars').append(bar);
+    addCells('roofRows',[title,host.toFixed(3),task.toFixed(3),time.toFixed(5),
+      (w.min_bytes/task/1000).toFixed(2),roofPct(memory/task),r.compute_path==='copy'?'—':roofPct(math/task),window.registers[i]]);
+  }
+  const ratio=window.task_x_over_c;
+  const scope=nominal?'标称数据来自存档中的二手资料，仅供对照，未按实测频率校准。':'实测参照取同卡大拷贝与同类型算力，两种下限取较大值。';
+  write('roofScope','参考下限 / 设备时长 · '+scope+' 小于 1 µs 的参考下限对短任务仅供定位。');
+  write('roofMeaning',(memory>=math?'访存':'计算')+'参考下限较高。隔列与连续输入的设备时长比为 '+ratio.toFixed(3)+'×，完整调用比为 '+window.host_x_over_c.toFixed(3)+'×。有效带宽按逻辑最少字节计算。布局诊断含分析器，时间比不能推导物理流量。');
+  const v=row.eager[roofState.window].synchronized_call_us;
+  write('eagerComparison','PyTorch '+v.baseline_us.toFixed(3)+' µs　·　候选 '+v.candidate_us.toFixed(3)+' µs　·　'+v.speedup.toFixed(3)+'×。'+
+    (row.eager.source_match?'源码摘要一致。':'旧版内核，源码摘要不同，请勿当作当前成绩。')+
+    (row.eager.both_windows_pass?'两个窗口均通过漂移检查。':'未同时通过两个窗口的漂移检查。'));
+}
+buttons('refMode',v=>{roofState.reference=v;viewRoof()});
+buttons('timeMode',v=>{roofState.window=v;viewRoof()});
+$('roofCase').onchange=safe(viewRoof);
+$('saveRoof').onclick=safe(()=>{
+  if(!diagnostic)return;
+  const href=URL.createObjectURL(new Blob([json(diagnostic)+'\n'],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.download='c550-anchors.json';a.href=href;a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+});
 function openTab(tab){
-  choose('tabs',tab);for(const k of ['group','panel','history','editor'])show(k,k===tab);
+  choose('tabs',tab);for(const k of ['group','panel','history','roofline','editor'])show(k,k===tab);
+  if(tab==='roofline'){viewRoof();return;}
   if(tab==='editor'){
     if(!$('sourceText').dataset.ready){useExample('ssa');$('sourceText').dataset.ready='yes'}
   }else if(tab==='history')historyView();else if(tab==='panel')panel();else {group();reference();}
@@ -225,6 +330,9 @@ $('reset').onclick=safe(()=>{
   $('kind').value='fused';$('scale').value='1';state.offsetmode='empty';state.mode='static';state.task=11;
   $('pipeline').value='triple';$('route').value='aligned';
   if(summary)$('candidate').value='AK8';
+  if(diagnostic)$('roofCase').value='add';
+  roofState.window='first20';roofState.reference='measured';
+  for(const detail of $('roofline').querySelectorAll('details'))detail.open=false;
   $('sourceText').value='';
   delete $('sourceText').dataset.ready;
   invalidateSource();

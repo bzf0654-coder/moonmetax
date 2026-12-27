@@ -101,7 +101,19 @@ data.group = original('examples/grouped.json');
 data.fused = original('examples/grouped_swiglu.json');
 data.offsets = original('profiles/grouped.json');
 data.stopped = raw.stopped.length;
-const checks = checkEngine(exports, data);
+data.c550 = {
+  contracts: original('validation/c550_contracts.json'),
+  eager: original('validation/eager_timings.json'),
+  first: original('validation/peak_distance_c550.json'),
+  second: original('validation/peak_distance_c550_r2.json'),
+  diagnostic: original('validation/c550_diagnostic_legs.json'),
+};
+const reportArgs = ['run','cmd/roofline','--target','wasm-gc','--deny-warn','--','../../validation','--json'];
+const cliReport = JSON.parse(run('moon', reportArgs, { encoding:'utf8', maxBuffer: 4*1024*1024 }));
+const badPath = spawnSync('moon', [...reportArgs.slice(0,-2), 'missing-input', '--json'], { encoding:'utf8' });
+assert.equal(badPath.status, 1);
+assert.match(JSON.parse(badPath.stdout).error, /missing-input[\\/]c550_contracts\.json/);
+const checks = checkEngine(exports, data, cliReport);
 assert.deepEqual(command, JSON.parse(exports.inspectProgram(exports.sampleSSA(), 'ssa')));
 const notices = ['LICENSE'];
 const legal = [
@@ -127,7 +139,7 @@ for (const [, source] of scripts) new Script(source);
 assert.ok(html.includes("connect-src 'none'"));
 // Hash only authored sources. Exclude installed packages, caches, generated
 // binaries and OS-dependent path separators from the portable identity.
-const sourcePaths = ['.', 'cmd/inspect'].flatMap(dir => readdirSync(dir, { withFileTypes: true })
+const sourcePaths = ['.', 'cmd/inspect', 'cmd/roofline', 'roofline'].flatMap(dir => readdirSync(dir, { withFileTypes: true })
   .filter(entry => entry.isFile() && /\.(?:mbt|mbti|mod|pkg|js|mjs|json|css|html)$/.test(entry.name))
   .map(entry => posix.join(dir, entry.name))).sort();
 const sources = sourcePaths.map(path => [path, hash(text(path).replaceAll('\r\n', '\n'))]);
@@ -139,6 +151,7 @@ const report = {
 };
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'demo.html'), html);
+writeFileSync(join(out, 'c550-report.json'), JSON.stringify(cliReport,null,2) + '\n');
 writeFileSync(join(out, 'browser-build.json'), JSON.stringify(report, null, 2) + '\n');
 if (process.env.GITHUB_ACTIONS === 'true') {
   const proof = JSON.stringify({ sha: process.env.GITHUB_SHA, ...report });

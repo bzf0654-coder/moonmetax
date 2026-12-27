@@ -11,9 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v7.1.0
@@ -36,3 +36,9 @@ jobs:
         run: moon test --target wasm-gc --release --deny-warn
       - name: Run README example
         run: moon run examples/demo --target wasm-gc --deny-warn
+      - name: Reproduce C550 diagnostics with the published compiler
+        working-directory: tools/playground
+        run: |
+          moon update
+          moon test --target wasm-gc --release --deny-warn
+          moon run cmd/roofline --target wasm-gc --deny-warn -- ../../validation

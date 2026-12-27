@@ -1,9 +1,53 @@
 <nav class="choices tabs" id="tabs" aria-label="切换演示">
   <button data-value="group">分组与融合</button>
   <button data-value="panel">C500 代码生成</button>
-  <button data-value="history">实测回放</button>
+  <button data-value="history">C500 实测回放</button>
+  <button data-value="roofline">C550 峰值距离</button>
   <button data-value="editor">自定义编译</button>
 </nav>
+<section class="stack" id="roofline" hidden>
+  <div class="box">
+    <div class="spread"><div><h2>C550 · 双锚点复算</h2><p class="note">25% 分片 · 13 组历史样例 · 设备时长与完整调用分别比较</p></div>
+      <button id="saveRoof" class="primary">保存报告 JSON</button></div>
+    <div id="roofAnchors" class="fields"></div>
+    <div class="roofControls">
+      <div><label class="label" for="roofCase">选择算子</label><select id="roofCase"></select></div>
+      <div><div class="label" id="refLabel">性能参照</div>
+        <div class="choices" id="refMode" role="group" aria-labelledby="refLabel"><button data-value="measured">本机实测</button><button data-value="nominal">标称对照</button></div>
+      </div>
+      <div><div class="label" id="timeLabel">独立测量窗口</div>
+        <div class="choices" id="timeMode" role="group" aria-labelledby="timeLabel"><button data-value="first5">首五</button><button data-value="first20">首二十</button></div>
+      </div>
+    </div>
+    <div class="notice" id="caseCaption" aria-live="polite"></div>
+    <div id="measuredWork">
+      <div id="roofBars" aria-label="两种布局的设备达成率"></div>
+      <p class="note" id="roofScope"></p>
+      <div class="rtable" tabindex="0">
+        <table aria-label="布局诊断"><thead><tr><th>布局</th><th>完整调用 µs</th><th>设备 µs</th><th>参考下限 µs</th><th>有效 GB/s</th><th>带宽达成</th><th>算力达成</th><th>寄存器</th></tr></thead><tbody id="roofRows"></tbody></table>
+      </div>
+      <p class="note" id="roofMeaning"></p>
+      <h3 class="subhead">独立的正式对照</h3>
+      <div id="eagerComparison" class="small"></div>
+    </div>
+    <details class="guide"><summary>所选算子的原始计时和计算结果</summary><pre id="caseRaw" class="code"></pre></details>
+  </div>
+  <div class="box">
+    <div class="spread"><h2>设备对照实验</h2><span class="key">首二十 · µs</span></div>
+    <div class="rtable" tabindex="0">
+      <table aria-label="融合算子与流间并发"><thead><tr><th>单一改动</th><th>设备对照</th><th>设备候选</th><th>设备加速</th><th>调用加速</th><th>直接观测</th></tr></thead><tbody id="controlRows"></tbody></table>
+    </div>
+    <p class="note">SwiGLU 对比同一有效工作量。双流对照使用两个任务从最早开始到最晚结束的跨度，交叠判断来自每次调用的两个区间。双流与串行在相同图模式内比较。</p>
+    <div id="roofLimit" class="notice"></div>
+    <details class="guide"><summary>功耗、频率及计数器校准</summary>
+      <p class="note" id="powerIntro"></p>
+      <div class="rtable" tabindex="0">
+        <table aria-label="稳态及空闲阶段的中位数"><thead><tr><th>采样阶段</th><th>频率 MHz</th><th>功耗 W</th><th>上限 W</th><th>温度 °C</th><th>功耗标志</th><th>热标志</th></tr></thead><tbody id="powerRows"></tbody></table>
+      </div>
+      <p class="note" id="counterNote"></p>
+    </details>
+  </div>
+</section>
 <section class="layout" id="group">
   <aside class="box">
     <div class="spread"><h2>算子输入</h2><span class="key">C550 · BF16</span></div>

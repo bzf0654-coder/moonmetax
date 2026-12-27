@@ -38,6 +38,19 @@ moon add bzf0654-coder/moonmetax@0.3.0
 
 连续输入还可试用[三页调度](docs/C500_MMA.md#三页调度)。在 2048³ 上，每块共享内存从 64 KiB 降到 60 KiB，块内发布屏障从 32 次减至 21 次。两种预取时点均通过 CPU 模型检查，实际设备耗时待测。
 
+## 用 MoonBit 复算 C550 的 13 个样例
+
+从仓库根目录执行。首次下载依赖需要网络。复算只用 CPU，无需 Python、Node.js 或 GPU。
+
+```sh
+cd tools/playground
+moon update
+moon run cmd/roofline --target wasm-gc -- ../../validation
+cd ../..
+```
+
+在 C550 25% 分片的历史诊断中，连续加法达到同机持续拷贝参照的 99.50%，同值隔列输入为 58.90%。这两个比例用最小逻辑字节和设备任务时间计算。[逐项计算与限制](docs/ROOFLINE.md)说明如何追溯原始记录、核对双流重叠和区分真实计时与请求量标定。完整 JSON 可在命令最后的 `../../validation` 后加 `--json` 导出。
+
 ## 复核 C500 设备记录
 
 安装 Node.js 24 后，可直接读取仓库里的逐次记录。另加 `--all` 查看每个候选的首五、首二十和独立任务统计。

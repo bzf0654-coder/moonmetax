@@ -4,6 +4,8 @@ package "review/moonmetax_demo"
 // Values
 pub fn analyze_spec(String, String) -> String
 
+pub fn audit_c550(String) -> String
+
 pub fn compile_spec(String) -> String
 
 pub fn grouped_reference(Double) -> String

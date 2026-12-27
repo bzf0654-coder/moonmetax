@@ -9,6 +9,12 @@
 3. 把第三条指令的操作数 `product` 改成未定义的名字。错误指向 `operations[2].operands[0]`。修复并重新编译后才可保存新结果。
 4. 载入 C500 矩阵乘，查看 MACA C++ 与 Triton 回退。保存按钮只下载当前文件。要在设备上执行，请按[运行说明](../README.md#在-c550-执行)使用完整产物和适配器，并单独验证目标卡与实现。
 
+## 复算与诊断
+
+在「C550 峰值距离」选择加法、分组算子或空输入。分别切换本机实测与标称对照，再切换首五和首二十。展开原始记录可查看各腿，页面底部列出分块和流间并发的独立对照。点击「保存报告 JSON」导出 13 个样例和校准结果。参见[五份输入和计算过程](ROOFLINE.md)。
+
+「C500 实测回放」另按整卡标尺复算 177 个原型。切到 AK5 查看首五漂移失败，再选 AK8 核对保留依据。两张卡的数据分开处理。
+
 ## 输入约定
 
 - **算子 JSON** 遵循 [v1 规范](SPECIFICATION.md)和[结构定义](../schema/operator.schema.json)。[编辑器](../tools/playground/operator.mbt)会拒绝算子、设备和表达式中的未知字段，避免拼写错误触发默认值。资源、类型和具体调度由库检查。
@@ -25,6 +31,7 @@
 cd tools/playground
 moon update
 moon test --target wasm-gc --release --deny-warn
+moon run cmd/roofline --target wasm-gc -- ../../validation
 moon run cmd/inspect --target wasm-gc -- --example
 moon run cmd/inspect --target wasm-gc -- operator '{"kind":"row_reduce","m":2,"n":3,"dtype":"f32","reduction":"mean","expression":{"op":"square","arg":{"op":"x"}}}'
 ```

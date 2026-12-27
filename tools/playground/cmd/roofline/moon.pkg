@@ -1,0 +1,8 @@
+import {
+  "review/moonmetax_demo/roofline" @audit,
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+}
+
+pkgtype(kind: "executable")
