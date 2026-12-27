@@ -1,4 +1,6 @@
 * text=auto
+.gitattributes text eol=lf
+LICENSE text eol=lf
 *.mbt text eol=lf
 *.mbti text eol=lf
 moon.mod text eol=lf

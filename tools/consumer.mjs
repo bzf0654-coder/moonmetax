@@ -55,7 +55,7 @@ try {
     run(dir,'moon','work','init','library','consumer');
   }
   for (const file of allowed) {
-    assert.equal(text(join(lib,file)),text(join(root,file)),file);
+    assert.ok(readFileSync(join(lib,file)).equals(readFileSync(join(root,file))), 'Packaged bytes changed: ' + file);
   }
   console.log('Checked ' + allowed.length + ' files against the source tree');
   const docs = text(join(lib,'README.mbt.md'));
