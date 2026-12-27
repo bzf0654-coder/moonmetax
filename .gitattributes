@@ -1,6 +1,8 @@
 * text=auto
 *.mbt text eol=lf
 *.mbti text eol=lf
+moon.mod text eol=lf
+moon.pkg text eol=lf
 *.mjs text eol=lf
 *.hpp text eol=lf
 *.py text eol=lf

@@ -40,7 +40,7 @@ pub fn compile(value : Json) -> Json raise CompileError {
   let generated = emit(op, schedule)
   let result : Json = {
     "schema_version": 1,
-    "compiler": "moonmetax/0.2.0",
+    "compiler": "moonmetax/0.3.0",
     "ok": true,
     "name": op.name,
     "kind": kind,

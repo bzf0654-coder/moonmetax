@@ -1,6 +1,6 @@
 name = "bzf0654-coder/moonmetax"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.mbt.md"
 
@@ -12,4 +12,4 @@ keywords = [ "compiler", "gpu", "metax", "tensor" ]
 
 preferred_target = "js"
 
-description = "MoonBit tensor compiler with verifiable MetaX schedules and Triton code generation"
+description = "MoonBit tensor compiler for MetaX C500/C550 with Triton, MACA BF16 panels and verifiable scheduling"
