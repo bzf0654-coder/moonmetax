@@ -4,8 +4,11 @@
 flowchart LR
   A[算子 JSON 或九齿纯 SSA] --> B[MoonBit 类型与合同检查]
   B --> C[表达式和算子语义]
-  C --> D[C550 分块与资源检查]
+  C --> D[C550 / C500 分块与资源检查]
   D --> E[Triton 程序和调度 manifest]
+  D --> J[C500 BF16 原生面板与布局]
+  J --> K[MACA C++ 编译与驻留检查]
+  K --> G
   E --> F[MACA Triton 机器码]
   F --> G[当前 stream 的设备调用]
   H[已有九齿或 TileLang 内核] --> I[提供方合同]
@@ -13,6 +16,29 @@ flowchart LR
 ```
 
 `decode.mbt` 处理 JSON 版本、数据类型、表达式及提示；`schedule.mbt` 检查目标能力、候选 tile、共享存储估计和宽度；`emit.mbt` 把已验证语义写成可读的 Triton 程序；`reference.mbt` 在 CPU 中按数学定义求值。CLI 仅处理文件、进程及产物原子发布。
+
+## 独立运行 MoonBit 核心
+
+在[发布包页面](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0)下载 ZIP 并解压。在包含 `moon.mod` 的目录运行以下命令，使用官方 MoonBit 工具链即可。Bash 和 PowerShell 7.3+ 均支持这里的 JSON 引号。
+
+```sh
+moon check --target all --deny-warn
+moon test --target wasm,wasm-gc --deny-warn
+moon build --target wasm-gc --release --deny-warn
+moon run cmd/main --target wasm-gc -- --analyze '{"kind":"matmul","m":2048,"n":2048,"k":2048,"device":{"name":"metax-c500"},"implementation":"maca_mma","panel_pipeline":"triple"}' '{"bandwidth_gbs":1500,"matrix_tflops":220}'
+```
+
+0.3.0 在每个 Wasm 后端有 47 个测试。最后一个命令中，两个参考速率仅用于演示。应得到 104 个有效块、每块 61,440 字节共享内存和 21 次发布屏障。去掉 `--analyze` 与最后一份速率 JSON，即可在 `native_source` 和 `source` 中分别查看原生源码和生成的回退。编译状态保留 `device_validation=pending`。
+
+| 所在位置 | 职责 | 独立库是否需要 |
+| --- | --- | --- |
+| 根目录的 MoonBit 包与 [cmd/main](../cmd/main/main.mbt) | 算子语义、调度、代码生成、数学参考、分组分析、计时与目标差距，命令行入口读取字符串并输出 JSON | 是，仅导入 MoonBit 标准库 |
+| [bin](../bin/moonmetax.mjs) 和 [复核工具](../tools/verify.mjs) | Node.js 负责目录、缓存、内容摘要和跨工具测试 | 否 |
+| [runtime](../runtime) 与 [设备实验工具](../tools) | Python 负责调用厂商后端、张量和 stream 互操作、对照和采集 | 否，实际 GPU 运行另行部署 |
+
+从源码仓库还可以运行 `pwsh -NoProfile -File tools/verify-core.ps1`。脚本在独立目录解压当前 ZIP，逐文件与仓库核对。它将子进程 PATH 限为工具链目录，使用新的空 MoonBit 缓存，拒绝环境中可直接调用的 Python、Node 与 Git，再运行构建、测试、源码生成、调度和错误目标检查。脚本只负责调用和比对结果。也可以用 `-Package` 指定下载的同版本 ZIP。
+
+## 扩展算子
 
 逐元素和归约接受表达式树，新公式可在已有原语中组合。转置和矩阵乘是独立的循环结构。当前属于可运行的算子编译器第一版，后续以结构化循环、索引和分段域扩展现有类型；新增原语须同时交付合法性规则、CPU 参考和后端测试。
 

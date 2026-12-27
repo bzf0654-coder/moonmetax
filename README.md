@@ -2,6 +2,8 @@
 
 MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 或 C500 的 Triton 程序及可解释的调度。C500 连续 BF16 矩阵乘还可以生成原生 MACA C++。Python 执行器在当前 stream 上执行设备代码。
 
+**只用 MoonBit 验证核心**　在仓库或 [0.3.0 发布包](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0)的根目录运行 `moon test --target wasm,wasm-gc --deny-warn`。库不依赖 Python、Node.js 或 GPU。详见[编译器独立运行与各语言分工](docs/ARCHITECTURE.md#独立运行-moonbit-核心)。
+
 在整卡 C500 上，[2048³ BF16 连续矩阵乘原型 AK8](docs/C500_MMA.md)的独立设备任务中位数为 **87.6205 µs，196.07 TFLOP/s**，达到同卡 8192³ 实测标尺的 **86.40%**。90% 目标仍差 3.505 µs。默认的 `paired` 生成入口已通过源码、编译、驻留和 CPU 检查，设备复验待完成。可选的 [XOR 布局](docs/C500_MMA.md#两种-a-面板布局)已通过 CPU 数值和共享地址检查，尚无设备成绩。
 
 [双输入隔列打包后调用原生库](docs/C500_DISPATCH.md)相对同输入 PyTorch 的首二十加速比为 **普通调用 1.20×，图重放 1.47×**。该路径显式启用，需要 16 MiB 整理空间。也可选[零整理空间的单内核实现](docs/C500_LAYOUT.md)。0.3.0 继续默认生成 C550 程序。使用 C500 时显式传入 `"device": {"name": "metax-c500"}`。
@@ -136,5 +138,7 @@ python tools/device_benchmark.py generated/throughput --graphs --output results/
 C550 分片第二轮完成 Task 双锚点和正常 TDP 态核验。同窗口稳态原生BF16约241.40TFLOP/s，当前大GEMM约95.73TFLOP/s；写字节8倍差已定位兼容公式，读量在四档控制下作16倍请求等效标定。单graph双分支实测获得1.446×设备span加速，完整入口开销仍需改善。[第二轮实测与校准](docs/PEAK_DISTANCE_C550_R2.md)
 
 ## 开源和参赛
+
+本项目由一人参赛。[bzf0654-coder](https://github.com/bzf0654-coder) 是参赛、仓库管理与 Mooncakes 发布账号，[fbzqqqq](https://github.com/fbzqqqq) 是同一参赛者用于 Git 提交的账号。两者属于同一人，提交历史保留原作者记录。
 
 Apache-2.0。编译器核心、合法性检查、分块和 Triton 代码生成由 MoonBit 实现。[0.3.0 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.3.0) 对应 Mooncakes 0.3.0。开发取舍、第三方依赖和验收证据分别见 [参赛说明](docs/COMPETITION.md)、[来源清单](THIRD_PARTY.md) 和 [验收清单](docs/ACCEPTANCE.md)。

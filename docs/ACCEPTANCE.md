@@ -8,6 +8,10 @@
 - [原生面板和调度](https://github.com/bzf0654-coder/moonmetax/compare/2b50220...19888e7)包含设备对象检查、数值参考和故障注入。旧原型与当前生成路径分别标注验证状态。
 - [达成率计算](https://github.com/bzf0654-coder/moonmetax/commit/2cb2cfe)和[独立安装验证](https://github.com/bzf0654-coder/moonmetax/commit/2de315d)供使用者在无 GPU 主机复算和测试。
 
+## 参赛与贡献归属
+
+本项目由一人参赛。[bzf0654-coder](https://github.com/bzf0654-coder) 是参赛、仓库管理与 Mooncakes 发布账号，[fbzqqqq](https://github.com/fbzqqqq) 是同一参赛者用于 Git 提交的账号。两者属于同一人，提交历史保留原作者记录。第三方软件和参考实现见[来源说明](../THIRD_PARTY.md)。
+
 ## 评审入口
 
 ```sh
@@ -15,11 +19,12 @@ git clone https://github.com/bzf0654-coder/moonmetax.git
 cd moonmetax
 moon run examples/demo --target wasm-gc
 node tools/verify.mjs
+pwsh -NoProfile -File tools/verify-core.ps1
 node tools/attainment.mjs
 node tools/consumer.mjs --registry
 ```
 
-首个演示只需要 MoonBit，完整检查另需 Node.js 24 与 Python 3.10+。最后一条从 Mooncakes 安装固定版本，需要网络。Windows 机器可在 `verify.mjs` 后加 `--python` 和解释器路径。[详细演示和输出](DEMO.md)
+首个演示只需要 MoonBit，完整检查另需 Node.js 24 与 Python 3.10+。独立打包检查的外层使用 PowerShell 7.3+，也可按照[纯 MoonBit 入口](ARCHITECTURE.md#独立运行-moonbit-核心)直接运行解压后的库。最后一条从 Mooncakes 安装固定版本，需要网络。Windows 机器可在 `verify.mjs` 后加 `--python` 和解释器路径。[详细演示和输出](DEMO.md)
 
 ## 九项交付
 
@@ -34,6 +39,10 @@ node tools/consumer.mjs --registry
 | 7. 核心路径测试 | [原有语义](../compiler_wbtest.mbt)、[数值和错误](../numerical_wbtest.mbt)、[调度覆盖](../dispatch_test.mbt)、[时间统计](../timing_test.mbt)、[设备样本](../attainment_test.mbt)、[CLI 与适配器](../tests)。包括拒绝错误合同、尾块、空组、常驻多轮、缓存冲突和损坏计时文件 |
 | 8. Mooncakes 发布 | [bzf0654-coder/moonmetax 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) 和 [Git 标签](https://github.com/bzf0654-coder/moonmetax/tree/v0.3.0)。用 `moon view bzf0654-coder/moonmetax` 查看版本，再运行上面的 `--registry` 核对下游安装 |
 | 9. 开源与第三方来源 | [Apache-2.0](../LICENSE) 和 [第三方使用范围](../THIRD_PARTY.md)。发布包只含 MoonBit 实现、命令入口、接口、测试、说明与许可文件 |
+
+## 编译器与设备工具
+
+仓库还包含大量 Python 设备采集、执行和对照脚本。GitHub 的仓库语言标签不能说明哪个语言完成编译。检查 [Mooncakes 成品](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0)可直接验证核心的依赖和能力。解压后所有可执行源码均为 MoonBit。[独立复核](../tools/verify-core.ps1)使用新的空缓存目录，仅保留 MoonBit 工具目录，检查两种 Wasm 后端、三页调度、Triton 回退和拒绝错卡配置。此项不加载 Python、Node.js、设备 SDK 或 GPU。
 
 ## 0.3.0 本地复核
 
