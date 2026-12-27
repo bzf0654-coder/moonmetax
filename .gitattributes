@@ -15,4 +15,5 @@ moon.pkg text eol=lf
 .githooks/* text eol=lf
 *.pdf binary
 *.gz binary
+docs/demo.zip binary
 tools/playground/** text eol=lf

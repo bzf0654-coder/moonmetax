@@ -2,25 +2,13 @@
 
 MoonMetaX 是用 MoonBit 实现的张量算子编译器。输入算子语义及形状描述，编译器检查类型和资源，生成面向沐曦 C550 或 C500 的 Triton 程序及可解释的调度。C500 连续 BF16 矩阵乘还可以生成原生 MACA C++。Python 执行器在当前 stream 上执行设备代码。
 
-**浏览器演示**　安装 MoonBit 和 Node.js 24 后，在仓库根目录运行 `node tools/playground/build.mjs`，打开 `.moonmetax/review/demo.html`。也可从 [CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) 的成功运行中下载 `cpu-review-ubuntu-latest` 并解压。页面离线执行编译和历史回放，可查看尾块、改变调度或检查首五失败的原型。[演示步骤](docs/ACCEPTANCE.md#浏览器演示)
+**[下载离线演示](https://raw.githubusercontent.com/bzf0654-coder/moonmetax/main/docs/demo.zip)**　解压后打开 `demo.html`，无需安装工具或登录 GitHub。在「自定义编译」中，把九齿单块 SSA 示例的常数从 0.5 改成 1，检查逐元素乘加的输出和生成源码。也可切换分组调度、查看尾块、复算历史计时。[输入格式与命令行用法](docs/PLAYGROUND.md)
 
-**只用 MoonBit 验证核心**　在仓库或 [0.3.0 发布包](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0)的根目录运行 `moon test --target wasm,wasm-gc --deny-warn`。库不依赖 Python、Node.js 或 GPU。详见[编译器独立运行与各语言分工](docs/ARCHITECTURE.md#独立运行-moonbit-核心)。
-
-在整卡 C500 上，[2048³ BF16 连续矩阵乘原型 AK8](docs/C500_MMA.md)的独立设备任务中位数为 **87.6205 µs，196.07 TFLOP/s**，达到同卡 8192³ 实测标尺的 **86.40%**。90% 目标仍差 3.505 µs。默认的 `paired` 生成入口已通过源码、编译、驻留和 CPU 检查，设备复验待完成。可选的 [XOR 布局](docs/C500_MMA.md#两种-a-面板布局)已通过 CPU 数值和共享地址检查，尚无设备成绩。
-
-[双输入隔列打包后调用原生库](docs/C500_DISPATCH.md)相对同输入 PyTorch 的首二十加速比为 **普通调用 1.20×，图重放 1.47×**。该路径显式启用，需要 16 MiB 整理空间。也可选[零整理空间的单内核实现](docs/C500_LAYOUT.md)。0.3.0 继续默认生成 C550 程序。使用 C500 时显式传入 `"device": {"name": "metax-c500"}`。
-
-实验选项 [`maca_pack_mma`](docs/C500_PACKED_PANEL.md) 让双隔列输入在同一条流上先整理，再使用编译器生成的矩阵乘面板。已在 CPU 上核对 2048³ 快照和 18 种边界布局，尚无这条组合路径的设备成绩。
-
-连续输入还可试用[三页调度](docs/C500_MMA.md#三页调度)。在 2048³ 上，每块共享内存从 64 KiB 降到 60 KiB，块内发布屏障从 32 次减至 21 次。两种预取时点均通过 CPU 模型检查，实际设备耗时待测。
-
-当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
-
-[验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax) · [双平台 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [实测达成率复算](docs/ATTAINMENT.md)
+[验收清单](docs/ACCEPTANCE.md) · [三分钟演示](docs/DEMO.md) · [Mooncakes 0.3.0](https://mooncakes.io/docs/bzf0654-coder/moonmetax@0.3.0) · [编译器 CI](https://github.com/bzf0654-coder/moonmetax/actions/workflows/ci.yml) · [macOS 示例](https://github.com/bzf0654-coder/moonmetax/actions/workflows/portable.yml) · [实测达成率复算](docs/ATTAINMENT.md)
 
 ## 快速体验
 
-安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 后，在仓库根目录运行分组 SwiGLU 演示。使用 Wasm-GC 只需 MoonBit，不依赖 Node、Python 或 GPU。
+安装 [MoonBit](https://www.moonbitlang.com/download/) 并用 `moon version --all` 确认 `moonc >= 1.0.0-rc3`。以下分组 SwiGLU 示例只用 MoonBit 即可在 CPU 上运行。
 
 ```sh
 git clone https://github.com/bzf0654-coder/moonmetax.git
@@ -35,6 +23,20 @@ moon run examples/demo --target wasm-gc
 ```sh
 moon add bzf0654-coder/moonmetax@0.3.0
 ```
+
+**独立核心测试**　在当前仓库或 0.3.0 发布包的根目录运行 `moon test --target wasm,wasm-gc --deny-warn`。编译、调度、CPU 参考和计时回放均由 MoonBit 实现。[编译器模块和各语言分工](docs/ARCHITECTURE.md#独立运行-moonbit-核心)
+
+## 算子支持与验证范围
+
+当前版本实现了逐元素表达式、转置、行归约、RMSNorm、FP16/BF16 GEMM、变长分组 GEMM 和分组 SwiGLU。支持掩码尾块、实际输入步长、独立输出存储及动态分组偏移。常驻分组版本以 grid-stride 分配工作；原子领取任务的早期版本存在设备异常，已在验证报告保留。
+
+在整卡 C500 上，[2048³ BF16 连续矩阵乘原型 AK8](docs/C500_MMA.md)的独立设备任务中位数为 **87.6205 µs，196.07 TFLOP/s**，达到同卡 8192³ 实测标尺的 **86.40%**。90% 目标仍差 3.505 µs。默认的 `paired` 生成入口已通过源码、编译、驻留和 CPU 检查，设备复验待完成。可选的 [XOR 布局](docs/C500_MMA.md#两种-a-面板布局)已通过 CPU 数值和共享地址检查，尚无设备成绩。
+
+[双输入隔列打包后调用原生库](docs/C500_DISPATCH.md)相对同输入 PyTorch 的首二十加速比为 **普通调用 1.20×，图重放 1.47×**。该路径显式启用，需要 16 MiB 整理空间。也可选[零整理空间的单内核实现](docs/C500_LAYOUT.md)。0.3.0 继续默认生成 C550 程序。使用 C500 时显式传入 `"device": {"name": "metax-c500"}`。
+
+实验选项 [`maca_pack_mma`](docs/C500_PACKED_PANEL.md) 让双隔列输入在同一条流上先整理，再使用编译器生成的矩阵乘面板。已在 CPU 上核对 2048³ 快照和 18 种边界布局，尚无这条组合路径的设备成绩。
+
+连续输入还可试用[三页调度](docs/C500_MMA.md#三页调度)。在 2048³ 上，每块共享内存从 64 KiB 降到 60 KiB，块内发布屏障从 32 次减至 21 次。两种预取时点均通过 CPU 模型检查，实际设备耗时待测。
 
 ## 复核 C500 设备记录
 

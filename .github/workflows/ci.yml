@@ -48,6 +48,9 @@ jobs:
         run: ./tools/verify-core.ps1
       - name: Build and test offline Mooncakes demo
         run: node tools/playground/build.mjs
+      - name: Check the public offline download
+        shell: pwsh
+        run: ./tools/playground/archive.ps1
       - name: Native library tests on Linux
         if: runner.os == 'Linux'
         run: |
