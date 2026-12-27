@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync as run } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync as read, readdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
@@ -26,7 +27,22 @@ const files = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => 
 
 const version = JSON.parse(run('moon', ['version', '--all', '--json'], { encoding: 'utf8' })).items;
 const compiler = version.find(item => item.name === 'moonc');
-const core = join(process.env.MOON_TOOLCHAIN_ROOT || dirname(dirname(compiler.path)), 'lib', 'core');
+// moon version abbreviates the home directory even in JSON output.
+// Node's filesystem API interprets a literal "~" as a relative directory.
+function expandHome(path) {
+  if (path === '~') return homedir();
+  if (/^~[\\/]/.test(path)) return join(homedir(), path.slice(2));
+  return path;
+}
+assert.equal(expandHome('~/.moon/bin/moonc'), join(homedir(), '.moon', 'bin', 'moonc'));
+assert.equal(expandHome('~\\.moon\\bin\\moonc.exe'), join(homedir(), '.moon', 'bin', 'moonc.exe'));
+assert.equal(expandHome('/opt/toolchain'), '/opt/toolchain');
+const toolRoot = process.env.MOON_TOOLCHAIN_ROOT
+  ? expandHome(process.env.MOON_TOOLCHAIN_ROOT)
+  : dirname(dirname(expandHome(compiler.path)));
+const core = process.env.MOON_CORE_OVERRIDE
+  ? resolve(expandHome(process.env.MOON_CORE_OVERRIDE))
+  : join(toolRoot, 'lib', 'core');
 const args = process.argv.slice(2);
 if (args.length === 0) {
   run('moon', ['update'], { stdio: 'inherit' });
@@ -97,5 +113,9 @@ const report = {
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'demo.html'), html);
 writeFileSync(join(out, 'browser-build.json'), JSON.stringify(report, null, 2) + '\n');
+if (process.env.GITHUB_ACTIONS === 'true') {
+  const proof = JSON.stringify({ sha: process.env.GITHUB_SHA, ...report });
+  console.log('::notice title=Offline Mooncakes demo::' + proof.replaceAll('%', '%25'));
+}
 console.log('PASS offline example', JSON.stringify(report));
 console.log('Open ' + relative(root, join(out, 'demo.html')) + ' in a browser.');
